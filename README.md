@@ -28,3 +28,12 @@ Currently live: `doodle-bc.webm`, the animated "barcodes and gates" (VP9 with tr
 **"ON" frame:** the square around "ON" is `public/art/main-frame.svg`, recoloured amber with a CSS mask (single-colour art works best). Replace that file to change it; keep it square. It lives in `/art/`, not `/media/`, because `/media/*` is cached for a year.
 
 SVG rules: set a `viewBox`, no fixed `width/height`; `fill="none"`, `stroke="currentColor"`, `stroke-width="1.5"`, `vector-effect="non-scaling-stroke"`; accents use `class="red"` or `class="amber"`; no raster images, scripts or fonts (outline text). Optional `data-draw=""` on the root draws the strokes on once at boot (skipped under reduced motion). From Illustrator export with *Styling → Presentation Attributes*.
+
+## Next site (after 15 January 2027)
+The portfolio that replaces this page lives in `site/`. Nothing in `public/` depends on it, so it can be merged and edited without changing the live page.
+
+- **Words and projects:** `scripts/site/content.mjs`. Legal pages: `scripts/site/privacy.html` and `terms.html`. Then run `node scripts/site/build.mjs`, which writes the HTML pages into `site/`.
+- **Look and motion:** `site/styles.css` and `site/main.js`, edited directly.
+- **Preview:** `node scripts/serve.mjs 8788 site` → http://127.0.0.1:8788.
+- **Share images:** `node scripts/site/og.mjs`. **Checks:** `node scripts/site/check.mjs` (links, overflow, accessibility, console, motion; needs `cd scripts && npm i` first).
+- **Launch:** deploy `site/` instead of `public/`.

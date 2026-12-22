@@ -4,7 +4,9 @@ import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = fileURLToPath(new URL('../public/', import.meta.url));
+// Default is the live placeholder in public/. `node scripts/serve.mjs 8788 site` serves the next site.
+const LIVE = fileURLToPath(new URL('../public/', import.meta.url));
+let ROOT = LIVE;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.avif': 'image/avif', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.mp4': 'video/mp4', '.webm': 'video/webm', '.json': 'application/json' };
 
 function parseHeaders() {
@@ -18,12 +20,14 @@ function parseHeaders() {
 }
 const match = (pat, path) => (pat.endsWith('/*') ? path.startsWith(pat.slice(0, -1)) || pat === '/*' : pat === path);
 
-export function serve(port = 0) {
+export function serve(port = 0, root = LIVE) {
+  ROOT = root;
   const rules = parseHeaders();
   const server = http.createServer((req, res) => {
     let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (path.endsWith('/')) path += 'index.html';
     let file = normalize(join(ROOT, path));
+    if (root !== LIVE && !existsSync(file) && existsSync(file + '.html')) file += '.html';   // Cloudflare serves /sofia from sofia.html
     let status = 200;
     if (!file.startsWith(ROOT) || !existsSync(file) || !statSync(file).isFile() || path === '/_headers') {
       file = join(ROOT, '404.html'); status = 404;
@@ -45,6 +49,7 @@ export function serve(port = 0) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const s = await serve(+process.argv[2] || 8787);
-  console.log('serving public/ at', s.url);
+  const dir = process.argv[3] || 'public';
+  const s = await serve(+process.argv[2] || 8787, dir === 'public' ? LIVE : fileURLToPath(new URL(`../${dir}/`, import.meta.url)));
+  console.log(`serving ${dir}/ at`, s.url);
 }

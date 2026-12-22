@@ -1,0 +1,23 @@
+# DRNDT Studio
+
+> DRNDT Studio is the one-person studio of Yann Durandet, a French web and brand designer based in Auckland, New Zealand. Yann handles every project personally, from discovery to delivery.
+
+- Services: brand identity, web design, creative direction, UX research
+- Based in: Auckland, New Zealand. Works worldwide.
+- Languages: English, French
+- Status: available for enterprise UX, brand identity, and web design. Booking from 15 January 2027.
+- Email: yann@durandet.studio
+- Book a 15-minute intro call: https://calendar.app.google/PmwnjAqDaKGZMb2t8
+
+## Case studies
+
+- [Sofia by SGS](https://durandet.studio/sofia): two-year UX overhaul of a global oil condition monitoring platform. 97,000 users, 40+ countries, one designer.
+- [Vantage Automobiles](https://durandet.studio/vantage): brand identity for an independent automotive consultancy.
+- [Department of Racing Drivers](https://durandet.studio/dord): branding and web design for a motorsport media platform.
+- [Pinpire](https://durandet.studio/pinpire): a historical map quiz, designed in Figma and built with Claude Code.
+
+## Process
+
+1. Discovery: auditing friction points and defining the business case before a single pixel is moved.
+2. Iteration: scalable design systems through high-fidelity prototyping and constant feedback loops.
+3. Handoff: developer-ready documentation and brand guidelines designed for long-term growth.
