@@ -114,6 +114,7 @@ footer{border-top:1px solid var(--l);padding-block:28px 36px;display:flex;flex-w
 .dnf main{padding-block:32px 72px}.dnf .fin{color:var(--r);font-size:clamp(130px,34vw,520px);line-height:.8}.dnf h1{font-size:clamp(38px,5vw,76px);margin-block:36px 14px}.dnf .board{grid-template-columns:1fr;margin-block:28px 36px}
 
 @media(max-width:1500px){.row{grid-template-columns:44px 56px minmax(0,1.75fr) minmax(0,1.1fr) 84px 96px}.row .nm,.row .ds{font-stretch:78%}}
+@media(max-width:1340px){.kd{display:none}.row{grid-template-columns:44px 56px minmax(0,1.75fr) minmax(0,1.1fr) 96px}}
 @media(max-width:1180px){.clk{display:none}.row{grid-template-columns:44px 56px minmax(0,1fr) 100px}.ds,.kd{display:none}}
 @media(max-width:900px){
 :root{--bar:104px}
