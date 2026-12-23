@@ -1,0 +1,4 @@
+# Cloudflare Pages reads this on every push to main: publish public/, not the whole repo
+name = "durandet-studio"
+pages_build_output_dir = "public"
+compatibility_date = "2026-12-01"

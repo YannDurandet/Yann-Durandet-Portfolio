@@ -30,7 +30,7 @@ Currently live: `doodle-bc.webm`, the animated "barcodes and gates" (VP9 with tr
 SVG rules: set a `viewBox`, no fixed `width/height`; `fill="none"`, `stroke="currentColor"`, `stroke-width="1.5"`, `vector-effect="non-scaling-stroke"`; accents use `class="red"` or `class="amber"`; no raster images, scripts or fonts (outline text). Optional `data-draw=""` on the root draws the strokes on once at boot (skipped under reduced motion). From Illustrator export with *Styling → Presentation Attributes*.
 
 ## The live site: the 3D portfolio
-Live since 23 December 2026. Cloudflare Pages serves `public/` as plain files: `index.html` and `404.html`, with everything they load in `public/launch/`. There is no countdown and no server code.
+Live since 23 December 2026. Every push to `main` deploys it: Cloudflare Pages serves `public/` (set in `wrangler.toml`) as plain files: `index.html` and `404.html`, with everything they load in `public/launch/`. There is no countdown and no server code.
 
 - **Source:** `next/`. Case study words: `next/content.mjs`; the DRNDT About and the contact links: `next/about.mjs`. Build with `cd next && npm i && cd .. && node next/build.mjs`, which writes `public/` (commit both). Never edit `public/index.html` by hand.
 - `next/flat.js` and `flat.css` show the same site as a page of stills when 3D is missing or fails.
