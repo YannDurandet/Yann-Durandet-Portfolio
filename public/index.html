@@ -1,190 +1,94 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en-NZ">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>DRNDT Studio — On Hold</title>
-<meta name="description" content="DRNDT Studio is on hold during an admin transfer from Paris (CDG) to Auckland (AKL).">
+<title>DRNDT Studio | Yann Durandet, brand and web design</title>
+<meta name="description" content="Brand and web design by Yann Durandet, Auckland. Fly through a 3D scan of the city, from project to project.">
 <link rel="canonical" href="https://durandet.studio/">
-<meta name="theme-color" content="#050607">
-<meta name="color-scheme" content="dark">
-<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="icon" href="/launch/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/launch/apple-touch-icon.png">
+<link rel="icon" href="/launch/favicon.ico" sizes="32x32">
 <meta property="og:type" content="website">
-<meta property="og:title" content="DRNDT Studio — On Hold">
-<meta property="og:description" content="Admin transfer CDG → AKL in progress.">
+<meta property="og:title" content="DRNDT Studio">
+<meta property="og:description" content="Brand and web design by Yann Durandet, Auckland. Fly through a 3D scan of the city, from project to project.">
 <meta property="og:url" content="https://durandet.studio/">
-<meta property="og:image" content="https://durandet.studio/og.jpg">
+<meta property="og:image" content="https://durandet.studio/launch/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The letters DRNDT standing in Auckland's harbour, in a black and white 3D scan of the city">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preload" as="font" type="font/woff2" href="/fonts/michroma-400.woff2" crossorigin>
-<link rel="preload" as="font" type="font/woff2" href="/fonts/rajdhani-500.woff2" crossorigin>
-<link rel="preload" as="font" type="font/woff2" href="/fonts/rajdhani-600.woff2" crossorigin>
-<link rel="preload" as="image" href="/video/poster.jpg">
-<link rel="stylesheet" href="/styles.css">
-<script type="module" src="/main.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Yann Durandet","jobTitle":"Brand and web designer","url":"https://durandet.studio/","image":"https://durandet.studio/launch/og.jpg","address":{"@type":"PostalAddress","addressLocality":"Auckland","addressCountry":"NZ"},"brand":{"@type":"Brand","name":"DRNDT Studio"},"sameAs":["https://instagram.com/durandet.studio","https://www.linkedin.com/in/yann-durandet-web-designer/","https://x.com/YannDurandet"]}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="/launch/style.css">
+<noscript><link rel="stylesheet" href="/launch/flat.css"><style>dialog{display:block!important;position:static!important;width:auto!important;height:auto!important;clip-path:none!important}.chip{display:none}</style></noscript>
 </head>
 <body>
-<main class="stage" id="stage">
-
-  <div class="hero" id="hero">
-
-  <!-- 0 · background: the clips in CONFIG.videos play one after another, forever, hard cuts (no fade). Two stacked players: the next clip is already loaded behind the one playing. Without JS, clip 1 simply loops. -->
-  <div class="bg" aria-hidden="true">
-    <video class="bgv on" id="bgv-a" src="/video/Auckland2.mp4" poster="/video/poster.jpg" autoplay loop muted playsinline preload="auto" disablepictureinpicture disableremoteplayback draggable="false"></video>
-    <video class="bgv" id="bgv-b" poster="/video/poster.jpg" muted playsinline preload="none" disablepictureinpicture disableremoteplayback draggable="false"></video>
-  </div>
-
-  <!-- 1–3 · grade, soft blurred strip across the water, dashed grid -->
-  <div class="fx tint" aria-hidden="true"></div>
-  <div class="fx mosaic mosaic-c" aria-hidden="true"></div>
-  <div class="fx blurs" id="blurs" aria-hidden="true"></div>   <!-- random blur boxes, one grid cell each (filled by main.js) -->
-  <svg class="fx fx-grid" width="100%" height="100%" aria-hidden="true" shape-rendering="crispEdges">
-    <defs>
-      <pattern id="g" width="144" height="144" patternUnits="userSpaceOnUse"><!-- 72px cells; must match CONFIG.grid in main.js -->
-        <path d="M20 40h9M92 40h9M20 112h9M92 112h9" stroke="rgba(232,236,239,.11)" fill="none"/>
-        <path d="M92 36v4h4" stroke="rgba(232,236,239,.22)" fill="none"/>
-      </pattern>
-    </defs>
-    <rect width="100%" height="100%" fill="url(#g)"/>
-  </svg>
-
-  <!-- vignette frames the photo only; it sits under the HUD so interface text keeps its contrast -->
-  <div class="fx fx-vig" aria-hidden="true"></div>
-
-  <!-- 4 · HUD -->
-  <div class="hud">
-
-    <div class="corner corner-tl" aria-hidden="true"></div>
-    <div class="corner corner-br" aria-hidden="true"></div>
-
-
-
-    <div class="title">
-      <h1 class="wordmark">STUDIO<br class="m-br"><span class="sp"> </span><span class="box">ON</span><span class="sp"> </span>HOLD</h1>
-      <p class="byline"><span class="by-k">OPERATED BY</span><span class="by-v">YANN DURANDET</span></p>
-    </div>
-
-    <svg class="reticle" viewBox="-260 -260 520 520" aria-hidden="true">
-      <g fill="none">
-        <circle r="172.5" stroke="rgba(190,196,202,.26)" stroke-width="35"/>
-        <circle r="155" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
-      </g>
-      <g class="spin" fill="none" stroke="#e0241b">
-        <circle r="198" stroke-width="4" stroke-dasharray="103 1141" transform="rotate(5.7)"/>
-        <circle r="198" stroke-width="4" stroke-dasharray="50 1194" transform="rotate(191.5)"/>
-        <circle r="198" stroke-width="3" stroke-dasharray="40 1204" transform="rotate(131.8)"/>
-      </g>
-      <g fill="none" stroke="#e0241b" opacity=".75">
-        <circle r="225" stroke-width="1"/>
-        <circle r="240" stroke-width="1" stroke-dasharray="3 10"/>
-      </g>
-      <g class="spin-rev" fill="#e0241b"><path d="M-8 -240H8L0 -224Z"/><path d="M-8 240H8L0 224Z"/></g>
-      <rect x="-100" y="-100" width="200" height="200" fill="none" stroke="rgba(232,236,239,.85)" stroke-dasharray="2 3"/>
-      <path d="M-100 -78V-100H-78M78 -100H100V-78M100 78V100H78M-78 100H-100V78" fill="none" stroke="#e8ecef" stroke-width="2"/>
-      <path d="M0 -100v8M0 100v-8M-100 0h8M100 0h-8" stroke="#e8ecef" stroke-width="1.5"/>
-    </svg>
-
-    <section class="callout" aria-label="Studio status">
-      <svg class="label-br" viewBox="0 0 112 90" width="112" height="90" aria-hidden="true">
-        <path d="M112 1 L10 1 L0 10 L0 78 L10 87 L62 87" fill="none" stroke="#e8ecef" stroke-width="2"/>
-        <rect width="112" height="3" fill="#e8ecef"/>
-      </svg>
-      <p class="label"><span class="k">STATUS:</span> <span class="v" id="status-v">ADMIN TRANSFER IN PROGRESS</span></p>
-      <p class="ribbon boot-wait" id="ribbon">RELOCATING</p>
-      <svg class="deco" viewBox="0 0 320 34" width="320" height="34" aria-hidden="true">
-        <rect width="262" height="3" fill="#e8ecef"/>
-        <rect y="6" width="120" height="2" fill="#e8ecef" opacity=".5"/>
-        <circle cx="178" cy="16" r="9" fill="none" stroke="#e8ecef" stroke-width="1.5"/>
-        <path d="M52 23h3M60 23h3M68 23h3M76 23h3M84 23h3M92 23h3M100 23h3M108 23h3M116 23h3M124 23h3M132 23h3M140 23h3" stroke="#e8ecef" stroke-width="2" opacity=".7"/>
-        <path d="M204 14 222 30H300" fill="none" stroke="#e8ecef" stroke-width="1" opacity=".6"/>
-      </svg>
-    </section>
-
-
-
-    <div class="progress" aria-hidden="true"><i id="pr-fill"></i></div>
-  </div>
-
-  <!-- 5 · doodle slots (Yann's SVGs, see README). Empty = renders nothing -->
-  <div class="doodles" aria-hidden="true">
-    <div class="doodle" id="doodle-ring" data-slot="ring" data-label="doodle-ring"></div>
-    <div class="doodle" id="doodle-tl" data-slot="tl" data-label="doodle-tl"></div>
-    <div class="doodle" id="doodle-tr" data-slot="tr" data-label="doodle-tr"></div>
-    <div class="doodle" id="doodle-bl" data-slot="bl" data-label="doodle-bl"></div>
-    <div class="doodle" id="doodle-edge" data-slot="edge" data-label="doodle-edge"></div>
-  </div>
-
-  <!-- 6 · scanlines, rare glitch band -->
-  <div class="fx fx-scan" aria-hidden="true"></div>
-  <div class="fx fx-glitch" id="glitch" aria-hidden="true"></div>
-
-  </div><!-- /hero -->
-
-  <!-- DOCK: bottom-right stack + console. Desktop: pinned in the corners. Phones/tablets: flows below the hero (scroll). -->
-  <div class="dock">
-    <div class="rstack">
-      <div class="clocks">
-        <p class="r-1">CDG <span id="clk-cdg">--:--:--</span> · AKL <span id="clk-akl">--:--:--</span></p>
-        <p class="r-2">OFFSET <span id="offset">+12H</span></p>
-      </div>
-      <p class="timecode" id="timecode">ETA: UNDETERMINED</p>
-      <div class="gauge" aria-hidden="true">
-        <svg class="g-ico" viewBox="0 0 52 24" width="52" height="24">
-        <circle cx="26" cy="12" r="7" fill="none" stroke="#e8ecef" stroke-width="1.5"/>
-        <path d="M8 12h8M36 12h8" stroke="#e8ecef" stroke-width="1.5"/>
-        </svg>
-        <span class="g-num" id="g-num">----</span>
-        <span class="g-bar"><i id="g-fill"></i></span>
-        <svg class="g-arr" viewBox="0 0 40 10" width="40" height="10"><path d="M0 0 8 5 0 10ZM10 0 18 5 10 10ZM20 0 28 5 20 10ZM30 0 38 5 30 10Z" fill="#e8ecef"/></svg>
-      </div>
-      <div class="doodle" id="doodle-bc" data-slot="bc" data-label="doodle-bc"><video src="/doodles/doodle-bc.webm" autoplay loop muted playsinline preload="auto" disablepictureinpicture disableremoteplayback draggable="false"></video></div>   <!-- animated barcodes & gates (webm with transparency); replace the file to change it -->
-    </div>
-
-    <!-- ───────── CONSOLE LOG ─────────
-         Edit the lines right here: one <li> per line, in the order they are typed (it loops forever).
-         Colour = the class:  w = white · y = yellow · r = red.   Example:  <li class="y">NEW LINE OF TEXT</li>
-         After editing run:  node scripts/make-404.mjs   (keeps the 404 page in sync). Speed/lines shown: CONFIG.log in main.js. -->
-    <ul class="log boot-wait" id="log" aria-hidden="true">
-      <li class="w">SYSTEM ONLINE</li>
-      <li class="w">ADMIN CHANNEL OPEN</li>
-      <li class="w">ROUTE LOCKED: CDG &gt; AKL</li>
-      <li class="w">DISTANCE: 18,541 KM</li>
-      <li class="y">NEW PROJECTS: NOT ACCEPTED</li>
-      <li class="w">ORIGIN: CDG — PARIS</li>
-      <li class="w">DESTINATION: AKL — AUCKLAND</li>
-      <li class="w">SYNCING FILES ... OK</li>
-      <li class="w">ARCHIVING PORTFOLIO ... OK</li>
-      <li class="y">DESIGN QUEUE: PAUSED</li>
-      <li class="y">DEV QUEUE: PAUSED</li>
-      <li class="w">TIME OFFSET: +12H</li>
-      <li class="w">CALIBRATING JET LAG</li>
-      <li class="y">WARNING: LONG HAUL AHEAD</li>
-      <li class="w">LOADING NEW SKYLINE</li>
-      <li class="w">SCANNING AUCKLAND ... SKY TOWER FOUND</li>
-      <li class="w">LOCKING TARGET: SKY TOWER</li>
-      <li class="y">SIGNAL STRENGTH: STABLE</li>
-      <li class="w">PING INSTAGRAM ... 12 MS</li>
-      <li class="w">STUDIO MODE: DORMANT</li>
-      <li class="y">COUNTDOWN RUNNING</li>
-      <li class="r">ALERT: EXPECT SLOW REPLIES</li>
-      <li class="w">CONTACT: OPEN CHANNEL BELOW</li>
-      <li class="r">ERROR: STUDIO NOT FOUND AT CDG</li>
-      <li class="w">RELOCATION TASK: 1 OF 1</li>
-      <li class="w">STANDBY</li>
-    </ul>
-  </div>
-
-  <!-- 8 · the one link -->
-  <a class="channel" href="https://www.instagram.com/durandet.studio/"
-     target="_blank" rel="noopener noreferrer me" referrerpolicy="no-referrer"
-     aria-label="Open channel @DURANDET.STUDIO — DRNDT Studio on Instagram (opens in a new tab)">
-    <span class="channel-bg" aria-hidden="true"><span class="channel-fill"></span></span>
-    <span class="channel-k">OPEN CHANNEL</span>
-    <span class="channel-v"><svg class="tri" viewBox="0 0 8 10" width="8" height="10" aria-hidden="true"><path d="M0 0 8 5 0 10Z" fill="currentColor"/></svg>@DURANDET.STUDIO</span>
-  </a>
-
-  <p class="sr-only">DRNDT Studio is on hold while its operator relocates from Paris (CDG) to Auckland (AKL). The studio is not accepting new projects. Contact via Instagram.</p>
+<canvas id="v" aria-hidden="true"></canvas>
+<svg id="pings"></svg>
+<svg id="o" aria-hidden="true"><g id="box"><path id="bb"/><path id="bs"/><path id="bk"/><path id="bl"/></g></svg>
+<main>
+<section id="a"><h1 class="t" data-size="15">Yann Durandet</h1><p class="t" data-size="15">Brand and web design, Auckland</p><p><button class="chip" data-about="drndt"><span class="t" data-size="15">About</span></button></p></section>
+<section id="b"><h2 class="t" data-size="15">Department of Racing Drivers</h2><p class="t" data-size="15">Brand, website and race calendar</p><p><a class="t" data-size="15" href="https://dord.racing">dord.racing</a></p><p><button class="chip" data-about="dord"><span class="t" data-size="15">About</span></button></p></section>
+<section id="v2"><h2 class="t" data-size="15">Vantage Automobiles</h2><p class="t" data-size="15">Brand identity</p><p><button class="chip" data-about="vantage"><span class="t" data-size="15">About</span></button></p></section>
+<section id="s"><h2 class="t" data-size="15">Sofia by SGS</h2><p class="t" data-size="15">Enterprise UX for 97,000 users</p><p><button class="chip" data-about="sofia"><span class="t" data-size="15">About</span></button></p></section>
 </main>
+<p id="hint" data-next="0"><span class="t" data-size="8.5" data-for="0">Scroll for DORD</span><span class="t" data-size="8.5" data-for="1">Scroll for Vantage</span><span class="t" data-size="8.5" data-for="2">Scroll for Sofia</span><span class="t" data-size="8.5" data-for="3">Scroll for DRNDT</span><svg width="8" height="20" aria-hidden="true"><path d="M4 0V19M1 16L4 19L7 16"/></svg></p>
+<p id="c"><button class="chip call" popovertarget="fan"><span class="t" data-size="15">Contact me</span></button><span class="fan" id="fan" popover><a class="chip" style="--n:4" href="https://instagram.com/durandet.studio"><span class="t" data-size="15">Instagram</span></a><a class="chip" style="--n:3" href="https://www.linkedin.com/in/yann-durandet-web-designer/"><span class="t" data-size="15">LinkedIn</span></a><a class="chip" style="--n:2" href="https://x.com/YannDurandet"><span class="t" data-size="15">X</span></a><a class="chip" style="--n:1" href="mailto:durandet.yann.pro@gmail.com"><span class="t" data-size="15">Email</span></a></span></p>
+<p id="osm"><button id="hold" aria-label="Pause the motion">Pause</button><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></p>
+<script src="/launch/flat.js"></script>
+<!--about--><dialog id="about-dord" class="sheet" aria-label="About Department of Racing Drivers"><div class="read" tabindex="-1" autofocus>
+<div class="bar"><button class="chip shut"><span class="t" data-size="15">Close</span></button></div>
+<h2 class="t" data-size="30">Department of Racing Drivers</h2>
+<p class="lead">A motorsport media platform, held to the same standard as any client brief.</p>
+<dl class="facts"><div><dt>Deliverable</dt><dd>Branding and web</dd></div><div><dt>Type</dt><dd>Active project</dd></div><div><dt>Status</dt><dd>Live and ongoing</dd></div><div><dt>Sector</dt><dd>Motorsport</dd></div></dl>
+<h3 class="t" data-size="19">What is DORD?</h3><p>DORD, short for Department of Racing Drivers, is a motorsport media platform I built from scratch as a personal passion project. It covers international racing series: from Formula 1 to endurance racing, rallying, and more. More than a blog, it operates like a real editorial outlet, with a defined visual identity, a structured content architecture, and a tone of voice built around the sport.</p>
+<h3 class="t" data-size="19">Building something from scratch.</h3><p>The tension with a passion project is that it risks looking like one. Motorsport content exists in abundance, from official team feeds to fan wikis, but very little of it is designed with care. The challenge was holding myself to the same standard I'd apply to any client brief: a coherent brand system, a scalable design language, and copy that reads like it belongs somewhere worth reading.</p>
+<h3 class="t" data-size="19">How it evolved.</h3><p>DORD started as an informal project with no fixed direction. Over time, a clearer editorial identity emerged: typographic-led, restrained in colour, structured around legibility and hierarchy. The logo was refined, the type stack locked in, and the layout system built to flex across race reports, standings tables, and longer editorial pieces. Today it runs on a clean, publication-style design that prioritises content over decoration.</p>
+<h3 class="t" data-size="19">What exists today.</h3><dl><dt>Logo and wordmark</dt><dd>A complete logo and wordmark system.</dd><dt>Colour and type</dt><dd>A defined colour palette and typographic scale.</dd><dt>Website</dt><dd>Fully designed, and live.</dd><dt>Race calendar</dt><dd>Interactive, tracking international motorsport schedules.</dd></dl><p>Each element was designed to work together as a system, not a collection of isolated assets.</p>
+<p><a class="t" data-size="19" href="https://dord.racing">Visit DORD</a></p>
+<p class="end">Have a project in mind?</p><ul class="ways"><li><a class="t" data-size="15" href="https://instagram.com/durandet.studio">Instagram</a></li><li><a class="t" data-size="15" href="https://www.linkedin.com/in/yann-durandet-web-designer/">LinkedIn</a></li><li><a class="t" data-size="15" href="https://x.com/YannDurandet">X</a></li><li><a class="t" data-size="15" data-small="11" href="mailto:durandet.yann.pro@gmail.com">durandet.yann.pro@gmail.com</a></li></ul>
+</div></dialog>
+<dialog id="about-vantage" class="sheet" aria-label="About Vantage Automobiles"><div class="read" tabindex="-1" autofocus>
+<div class="bar"><button class="chip shut"><span class="t" data-size="15">Close</span></button></div>
+<h2 class="t" data-size="30">Vantage Automobiles</h2>
+<p class="lead">An automotive consultancy that came with no visual identity at all.</p>
+<dl class="facts"><div><dt>Deliverable</dt><dd>Brand identity</dd></div><div><dt>Type</dt><dd>Client work</dd></div><div><dt>Status</dt><dd>Delivered</dd></div><div><dt>Sector</dt><dd>Automotive</dd></div></dl>
+<h3 class="t" data-size="19">What is Vantage Automobiles?</h3><p>Vantage Automobiles is an independent automotive consultancy helping clients source, evaluate, and acquire vehicles with confidence. Operating in a market where trust is the product, they needed a brand identity that would communicate credibility and expertise from the first impression, something that felt established without being stiff.</p>
+<h3 class="t" data-size="19">The brief.</h3><p>Vantage came with no visual identity at all. The brief was to build one from scratch: a logo system, a colour palette, and a set of guidelines that would give the business a professional face across every touchpoint. The design challenge was distinguishing a young consultancy in a field where competitors either lean on heritage clichés or underdifferentiated corporate aesthetics.</p>
+<h3 class="t" data-size="19">How I approached it.</h3><p>I started with a positioning exercise, mapping where Vantage sat between warmth and precision, approachability and authority. From there, moodboards led to logo exploration: several directions were tested before landing on a mark that balanced confidence with restraint. Typography and colour were chosen to reinforce the same qualities: reliable, legible, credible.</p>
+<h3 class="t" data-size="19">What I built.</h3><dl><dt>Logo</dt><dd>A primary logo and logomark with usage variations.</dd><dt>System</dt><dd>A complete colour palette and typographic system.</dd><dt>Guidelines</dt><dd>A brand guidelines document for consistent application.</dd><dt>Mockups</dt><dd>The identity applied across real-world contexts: stationery, signage, and digital formats.</dd></dl>
+<h3 class="t" data-size="19">Result.</h3><p>The brand was delivered and well received. It gave Vantage a clear, professional face to take into the market, something that could hold its own against more established players while still feeling specific to who they are.</p>
+<p class="end">Have a project in mind?</p><ul class="ways"><li><a class="t" data-size="15" href="https://instagram.com/durandet.studio">Instagram</a></li><li><a class="t" data-size="15" href="https://www.linkedin.com/in/yann-durandet-web-designer/">LinkedIn</a></li><li><a class="t" data-size="15" href="https://x.com/YannDurandet">X</a></li><li><a class="t" data-size="15" data-small="11" href="mailto:durandet.yann.pro@gmail.com">durandet.yann.pro@gmail.com</a></li></ul>
+</div></dialog>
+<dialog id="about-sofia" class="sheet" aria-label="About Sofia by SGS"><div class="read" tabindex="-1" autofocus>
+<div class="bar"><button class="chip shut"><span class="t" data-size="15">Close</span></button></div>
+<h2 class="t" data-size="30">Sofia by SGS</h2>
+<p class="lead">97,000 people used this software every day. Nobody had asked them what they actually needed.</p>
+<dl class="facts"><div><dt>Role</dt><dd>Lead Designer</dd></div><div><dt>Scope</dt><dd>Full UX and UI</dd></div><div><dt>Timeline</dt><dd>2023 to 2025</dd></div><div><dt>Format</dt><dd>Apprenticeship</dd></div><div><dt>Sector</dt><dd>Enterprise software</dd></div></dl>
+<h3 class="t" data-size="19">What is SOFIA?</h3><p>SOFIA, short for Solutions for Oil and Fluid Information Applications, is SGS's global enterprise platform for Oil Condition Monitoring. Maintenance engineers, fleet managers, and industrial operators use it to track the health of machinery oils, greases, and fluids across transportation, wind energy, mining, and marine industries.</p><p>When a sample comes back abnormal, SOFIA tells you before a turbine fails or an engine seizes. SGS processes over 2 million oil samples a year through the platform, with results available 24/7 across a web dashboard and mobile app.</p><p>SGS is the world's leading Testing, Inspection and Certification company, one of the most trusted names in industrial quality assurance globally. Sofia is one of their central operational tools.</p>
+<h3 class="t" data-size="19">A platform that had outgrown its design.</h3><p>When I joined SGS as a design apprentice in 2023, Sofia worked, technically. But it had grown faster than its design had. Years of incremental development had left it with inconsistent visual patterns, fragmented navigation logic, no component system, and an interface that had never been intentionally designed for the scale it had reached.</p><p>97,000 users. 17+ languages. Industries ranging from wind turbine maintenance to marine fleet management. And a design that had never had a dedicated designer behind it.</p><p>The brief wasn't &quot;make it look nicer.&quot; It was: audit everything, understand what's broken, fix it, and ship it globally.</p>
+<h3 class="t" data-size="19">Two years. Every screen. One designer.</h3><p>I started with a full UX audit: mapping every screen, every user flow, every friction point. Not to catalogue problems, but to understand the system before touching it. In enterprise software at this scale, an uninformed change creates three new problems for every one it fixes.</p><p>From the audit came a complete rework of the information architecture: navigation restructured around actual user tasks rather than internal data models. Then a component library built from scratch, the first time Sofia had one.</p><p>Every screen was redesigned in high fidelity before being handed to development. No handoff gaps, because there was only one designer. I was present through implementation, QA, and the global rollout.</p>
+<h3 class="t" data-size="19">What I built.</h3><dl><dt>UX research and audit</dt><dd>Mapped the entire existing platform, identified structural and usability failures, and presented findings to stakeholders before a single pixel changed.</dd><dt>Information architecture</dt><dd>Rebuilt the navigation and page hierarchy from scratch, prioritising the workflows that 97,000 users actually perform every day.</dd><dt>Component library</dt><dd>Designed and documented Sofia's first ever shared component system: a reusable set of UI elements built for consistency at scale and long-term maintainability.</dd><dt>UI design</dt><dd>Full high-fidelity redesign across the entire platform, from dashboard to report detail views, in all supported screen sizes.</dd><dt>Design QA</dt><dd>Stayed involved through implementation to catch regressions and ensure the delivered product matched the design intent.</dd></dl>
+<blockquote>The redesigned Sofia shipped to a global rollout without a single major regression in user feedback. For a platform at that scale, that's not a given.</blockquote>
+<h3 class="t" data-size="19">Shipped. Globally. Clean.</h3><p>The redesigned platform went live across SGS's global network without a significant regression in user feedback: a meaningful benchmark for an enterprise tool at this scale, used daily by nearly 100,000 people with no tolerance for downtime or confusion.</p><p>The component library built during the project is now the design foundation for ongoing Sofia development. The information architecture rebuilt from scratch became the navigation structure shipped in the final product.</p>
+<p class="end">Have a product that's outgrown its design?</p><ul class="ways"><li><a class="t" data-size="15" href="https://instagram.com/durandet.studio">Instagram</a></li><li><a class="t" data-size="15" href="https://www.linkedin.com/in/yann-durandet-web-designer/">LinkedIn</a></li><li><a class="t" data-size="15" href="https://x.com/YannDurandet">X</a></li><li><a class="t" data-size="15" data-small="11" href="mailto:durandet.yann.pro@gmail.com">durandet.yann.pro@gmail.com</a></li></ul>
+</div></dialog>
+<dialog id="about-drndt" class="deep" aria-label="About DRNDT Studio"><div class="veil"><div class="swim" tabindex="-1" autofocus>
+<h2 class="t" data-rows="3" data-size="52">Sufficiently advanced engineering is indistinguishable from art</h2>
+<div class="cols"><div>
+<p class="lead">I believe the best design doesn't just look right, it feels right, because it started with listening.</p>
+<p>I work with founders, product teams, and companies who need design that actually earns trust, not just looks the part. For two years at SGS, I was the sole designer behind Sofia: a complete UX overhaul of an enterprise platform used daily by 97,000 people across 40+ countries. That same rigour is what I bring to every project, whatever the scale.</p>
+<p>Based in Auckland. Working worldwide.</p>
+<p>Brand identity, web design, creative direction, UX research.</p>
+</div><div>
+<h3 class="t" data-size="19">Discovery</h3><p>Auditing friction points and defining the business case before a single pixel is moved.</p>
+<h3 class="t" data-size="19">Iteration</h3><p>Building scalable design systems through high-fidelity prototyping and constant feedback loops.</p>
+<h3 class="t" data-size="19">Handoff</h3><p>Delivering developer-ready documentation and brand guidelines designed for long-term growth.</p>
+</div></div>
+<p class="lead">Ready to build something that feels as good as it looks? Send me a message and tell me about your project.</p>
+<ul class="ways"><li><a class="t" data-size="15" href="https://instagram.com/durandet.studio">Instagram</a></li><li><a class="t" data-size="15" href="https://www.linkedin.com/in/yann-durandet-web-designer/">LinkedIn</a></li><li><a class="t" data-size="15" href="https://x.com/YannDurandet">X</a></li><li><a class="t" data-size="15" data-small="11" href="mailto:durandet.yann.pro@gmail.com">durandet.yann.pro@gmail.com</a></li></ul>
+</div></div><button class="chip shut"><span class="t" data-size="15">Close</span></button><button class="chip call" popovertarget="fan-drndt"><span class="t" data-size="15">Contact me</span></button><span class="fan" id="fan-drndt" popover><a class="chip" style="--n:4" href="https://instagram.com/durandet.studio"><span class="t" data-size="15">Instagram</span></a><a class="chip" style="--n:3" href="https://www.linkedin.com/in/yann-durandet-web-designer/"><span class="t" data-size="15">LinkedIn</span></a><a class="chip" style="--n:2" href="https://x.com/YannDurandet"><span class="t" data-size="15">X</span></a><a class="chip" style="--n:1" href="mailto:durandet.yann.pro@gmail.com"><span class="t" data-size="15">Email</span></a></span></dialog><!--/about-->
+<script type="module" src="/launch/app.js"></script>
 </body>
 </html>

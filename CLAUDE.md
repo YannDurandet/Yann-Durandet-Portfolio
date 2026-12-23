@@ -17,4 +17,4 @@ Full verification suites (see §12/§14 of `version auckland/instruction.md`) ap
 
 - **Mac sleep kills turns:** if the computer sleeps mid-task, the API stream suspends and each stall burns ~17 min before retrying ("StreamSuspended / computer was asleep" in the logs). While actively working with the user, the machine must stay awake — remind the user to run `caffeinate -diums` in a terminal (or disable sleep in System Settings) for the session.
 - **No cold `npx -y` downloads per run** (`wrangler`, `modern-web-guidance`, …) — they add minutes each time. Use the local installs under `scripts/node_modules` (`cd scripts && npx wrangler …`).
-- Preview server: `node scripts/serve.mjs` → http://127.0.0.1:8787. After editing `public/index.html`, run `node scripts/make-404.mjs` so the 404 stays in sync.
+- Preview server: `node scripts/serve.mjs` → http://127.0.0.1:8787. `public/index.html` and `public/404.html` are built from `next/` (`node next/build.mjs`): edit the source, not the output. The old holding page is in `holding/`; `scripts/check.mjs` only covers that page.

@@ -1,14 +1,16 @@
-// Builds the 3D portfolio into public/launch/. Usage: cd next && npm i, then from the repo root: node next/build.mjs
+// Builds the 3D portfolio: the page and its 404 into public/, their files into public/launch/. Usage: cd next && npm i, then from the repo root: node next/build.mjs
 import { build } from 'esbuild';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import './about.mjs';
 
 const from = (f) => fileURLToPath(new URL(f, import.meta.url));
+const root = (f) => fileURLToPath(new URL('../public/' + f, import.meta.url));
 const to = (f) => fileURLToPath(new URL('../public/launch/' + f, import.meta.url));
 mkdirSync(to('img'), { recursive: true });
 await build({ entryPoints: [from('src.js')], bundle: true, minify: true, format: 'esm', outfile: to('app.js'), logLevel: 'warning' });
 for (const f of ['style.css', 'flat.css', 'flat.js', 'poster.jpg', 'text.woff2', 'og.jpg', 'img/dord.jpg', 'img/vantage.jpg', 'img/sofia.jpg', 'favicon.svg', 'favicon.ico', 'apple-touch-icon.png']) copyFileSync(from(f), to(f));
+for (const f of ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'og.jpg']) copyFileSync(from(f), root(f));   // browsers and old links also ask for these at the top level
 
 // The page is served at /, its files stay in /launch/
 const DESC = 'Brand and web design by Yann Durandet, Auckland. Fly through a 3D scan of the city, from project to project.';
@@ -35,12 +37,12 @@ sub('href="style.css"', 'href="/launch/style.css"');
 sub('src="app.js"', 'src="/launch/app.js"');
 sub('src="flat.js"', 'src="/launch/flat.js"');
 sub('href="flat.css"', 'href="/launch/flat.css"');
-writeFileSync(to('index.html'), html);
+writeFileSync(root('index.html'), html);
 
-writeFileSync(to('404.html'), `<!DOCTYPE html>
+writeFileSync(root('404.html'), `<!DOCTYPE html>
 <html lang="en-NZ"><head><meta charset="utf-8"><title>Page not found | DRNDT Studio</title><meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#000000"><link rel="icon" href="/launch/favicon.svg" type="image/svg+xml">
 <style>body{margin:0;min-height:100dvh;display:grid;place-content:center;gap:12px;text-align:center;background:#000;color:#fff;font:16px/1.5 system-ui,sans-serif}h1{font-size:24px;margin:0}a{color:#fff}</style></head>
 <body><h1>Page not found</h1><a href="/">Go to DRNDT Studio</a></body></html>
 `);
-console.log('built public/launch/');
+console.log('built public/');

@@ -29,13 +29,12 @@ Currently live: `doodle-bc.webm`, the animated "barcodes and gates" (VP9 with tr
 
 SVG rules: set a `viewBox`, no fixed `width/height`; `fill="none"`, `stroke="currentColor"`, `stroke-width="1.5"`, `vector-effect="non-scaling-stroke"`; accents use `class="red"` or `class="amber"`; no raster images, scripts or fonts (outline text). Optional `data-draw=""` on the root draws the strokes on once at boot (skipped under reduced motion). From Illustrator export with *Styling → Presentation Attributes*.
 
-## Launch: the 3D portfolio at zero
-At `countdownEnd` (15 Jan 2027, 21:45 Paris, 20:45 UTC) the site becomes the 3D portfolio by itself. Nothing has to be deployed on the day, but this has to be on `main` before then.
+## The live site: the 3D portfolio
+Live since 23 December 2026. Cloudflare Pages serves `public/` as plain files: `index.html` and `404.html`, with everything they load in `public/launch/`. There is no countdown and no server code.
 
-- `public/_worker.js` runs in front of the files on Cloudflare Pages. Before zero it serves the holding page and answers 404 for `/launch/*`; from zero on it serves `public/launch/` at `/`. It goes by the server's clock. **`ZERO` in it must equal `countdownEnd` in `public/main.js`.**
-- A page left open on the countdown asks the server at zero, loads the new files, fades out and reloads.
-- **Rehearse:** on a branch preview or locally, open `/?zero=10` (the switch happens after 10 s) or `/?launch` (the 3D site). Neither does anything on the live domain.
-- **Source of the 3D site:** `next/`. Case study words: `next/content.mjs`; the DRNDT About and the contact links: `next/about.mjs`. Build with `cd next && npm i && cd .. && node next/build.mjs`, which writes `public/launch/` (commit both).
+- **Source:** `next/`. Case study words: `next/content.mjs`; the DRNDT About and the contact links: `next/about.mjs`. Build with `cd next && npm i && cd .. && node next/build.mjs`, which writes `public/` (commit both). Never edit `public/index.html` by hand.
 - `next/flat.js` and `flat.css` show the same site as a page of stills when 3D is missing or fails.
-- **Check:** `node scripts/check-launch.mjs` moves zero to 30 s from now in a copy and watches the switch. Set `WRANGLER=<path to wrangler>` to run it on Cloudflare's local runtime.
+- `public/_redirects` sends the old portfolio's pages to `/`.
+- The holding page is kept in `holding/`. Its script, styles and pictures are still in `public/`. Everything above this section, and `scripts/check.mjs` with the audits, is about that page.
 - The map data needs the "© OpenStreetMap" credit to stay visible.
+
