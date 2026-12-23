@@ -11,6 +11,7 @@ mkdirSync(to('img'), { recursive: true });
 await build({ entryPoints: [from('src.js')], bundle: true, minify: true, format: 'esm', outfile: to('app.js'), logLevel: 'warning' });
 for (const f of ['style.css', 'flat.css', 'flat.js', 'poster.jpg', 'text.woff2', 'og.jpg', 'img/dord.jpg', 'img/vantage.jpg', 'img/sofia.jpg', 'favicon.svg', 'favicon.ico', 'apple-touch-icon.png']) copyFileSync(from(f), to(f));
 for (const f of ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'og.jpg']) copyFileSync(from(f), root(f));   // browsers and old links also ask for these at the top level
+copyFileSync(from('og.jpg'), to('share-3d.jpg'));   // X and others cache share images by address: give a new picture a new name
 
 // The page is served at /, its files stay in /launch/
 const DESC = 'Brand and web design by Yann Durandet, Auckland. Fly through a 3D scan of the city, from project to project.';
@@ -26,12 +27,15 @@ sub('<title>DRNDT Studio opening</title>', `<title>DRNDT Studio | Yann Durandet,
 <meta property="og:title" content="DRNDT Studio">
 <meta property="og:description" content="${DESC}">
 <meta property="og:url" content="https://durandet.studio/">
-<meta property="og:image" content="https://durandet.studio/launch/og.jpg">
+<meta property="og:image" content="https://durandet.studio/launch/share-3d.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The letters DRNDT standing in Auckland's harbour, in a black and white 3D scan of the city">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Person', name: 'Yann Durandet', jobTitle: 'Brand and web designer', url: 'https://durandet.studio/', image: 'https://durandet.studio/launch/og.jpg', address: { '@type': 'PostalAddress', addressLocality: 'Auckland', addressCountry: 'NZ' }, brand: { '@type': 'Brand', name: 'DRNDT Studio' }, sameAs: ['https://instagram.com/durandet.studio', 'https://www.linkedin.com/in/yann-durandet-web-designer/', 'https://x.com/YannDurandet'] })}</script>`);
+<meta name="twitter:title" content="DRNDT Studio">
+<meta name="twitter:description" content="${DESC}">
+<meta name="twitter:image" content="https://durandet.studio/launch/share-3d.jpg">
+<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Person', name: 'Yann Durandet', jobTitle: 'Brand and web designer', url: 'https://durandet.studio/', image: 'https://durandet.studio/launch/share-3d.jpg', address: { '@type': 'PostalAddress', addressLocality: 'Auckland', addressCountry: 'NZ' }, brand: { '@type': 'Brand', name: 'DRNDT Studio' }, sameAs: ['https://instagram.com/durandet.studio', 'https://www.linkedin.com/in/yann-durandet-web-designer/', 'https://x.com/YannDurandet'] })}</script>`);
 html = html.replace(/<meta name="claude:search"[^>]*>\n/, '');
 sub('href="style.css"', 'href="/launch/style.css"');
 sub('src="app.js"', 'src="/launch/app.js"');
