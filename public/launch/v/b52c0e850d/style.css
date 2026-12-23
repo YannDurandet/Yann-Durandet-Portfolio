@@ -1,10 +1,10 @@
 *{box-sizing:border-box}html{background:#000;color:#fff;color-scheme:dark}
 body{margin:0;height:100dvh;overflow:hidden;overscroll-behavior:none;touch-action:none;overflow-x:clip;font:14px/1.4 Mono,ui-monospace,Menlo,Consolas,monospace}
-#v{background:#000 url(poster.jpg) center/cover}#v,#o,#pings{position:fixed;inset:0;width:100%;height:100%;display:block}#o,#pings{pointer-events:none}
+#v{background:#000 image-set(url(poster.avif) type('image/avif'),url(poster.jpg) type('image/jpeg')) center/cover}#v,#o,#pings{position:fixed;inset:0;width:100%;height:100%;display:block}#o,#pings{pointer-events:none}
 h1,h2,p{margin:0;font-weight:400}a{color:inherit;text-decoration:none}
 section,#c,#osm{position:fixed;z-index:2}
 section{left:32px;bottom:30px;display:grid;gap:9px;transition:opacity .15s}
-#c{right:32px;bottom:30px}#a a,#b a{display:block;padding:14px 0;margin:-14px 0}
+#c{right:32px;bottom:30px}#a a:not(.chip),#b a:not(.chip){display:block;padding:14px 0;margin:-14px 0}
 .chip .t{line-height:20.25px;white-space:nowrap}.chip{display:inline-block;border:0;cursor:pointer;padding:15px 34px 13px 22px;background:var(--chip,#fff);color:var(--on,#000);clip-path:polygon(0 0,calc(100% - 22px) 0,100% 100%,0 100%);margin:0;font:inherit}#c .chip{margin-bottom:-13px}section .chip{margin:14px 0 -13px}.at-b{--on:rgb(21,85,241)}.at-s{--on:rgb(120,40,8)}.at-v{--chip:rgb(3,29,47);--on:rgb(231,226,205)}.at-v #v2,.at-v #osm{color:rgb(3,29,47)}
 #b,#v2,#s{opacity:0;visibility:hidden}.at-b #b,.at-v #v2,.at-s #s{opacity:1;visibility:visible}.fly #a{opacity:0;visibility:hidden}
 .t{display:block;font-size:18px;line-height:1.35}.t[data-size="30"]{font-size:36px;line-height:1.25}.t[data-size="19"]{font-size:21px;font-weight:500}.t[data-size="8.5"]{font-size:12px}
@@ -95,7 +95,10 @@ section,#hint,#c,#osm{user-select:none;-webkit-user-select:none}section{pointer-
 #hold{border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:14px 18px;margin:-14px 0}#hold:focus-visible{outline:1px solid;outline-offset:-8px}#hold[hidden]{display:none}.paused #hint>svg{animation-play-state:paused}#osm:hover{opacity:.8}
 /* the fade at the foot stays put while the words move under it: a mask that moves is redrawn every frame */
 /* clip, not only hidden: a hidden box can still be scrolled, and iPhones did that to show the text while it waited below the screen */
-.deep{overflow:hidden;overflow:clip}.veil{position:absolute;inset:0;overflow:hidden;overflow:clip;mask-image:linear-gradient(#000 calc(100% - 112px),transparent calc(100% - 72px))}body{background:#000 url(poster.jpg) center/cover}
+.deep{overflow:hidden;overflow:clip}.veil{position:absolute;inset:0;overflow:hidden;overflow:clip;mask-image:linear-gradient(#000 calc(100% - 112px),transparent calc(100% - 72px))}body{background:#000 image-set(url(poster.avif) type('image/avif'),url(poster.jpg) type('image/jpeg')) center/cover}
 
 /* a phone on its side: keep the words below the letters */
 @media(max-height:520px){section{gap:3px;bottom:22px}section .t{font-size:15px}#a p:has(>a){position:absolute;left:136px;bottom:-1px}#a p:has(>a) a{white-space:nowrap}}
+
+/* the services named in the DRNDT About lead to their own pages */
+.swim p a{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:.28em}.swim p a:hover{text-decoration-color:transparent}

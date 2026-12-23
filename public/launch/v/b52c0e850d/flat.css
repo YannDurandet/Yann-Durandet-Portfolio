@@ -1,0 +1,14 @@
+/* No 3D: see flat.js. Also loaded by <noscript> */
+html{scroll-behavior:smooth}
+body{height:auto!important;overflow:visible;overflow-x:clip;touch-action:auto;overscroll-behavior:auto}
+.reading body{overflow:hidden}
+#v,#o,#pings,#hint,#hold{display:none}
+section{position:relative;inset:auto!important;min-height:100svh;align-content:end;justify-items:start;padding:32px;opacity:1!important;visibility:visible!important;background:#000 center/cover}
+#a{background-image:linear-gradient(transparent 55%,#000c),image-set(url(poster.avif) type('image/avif'),url(poster.jpg) type('image/jpeg'))}
+#b{background-image:linear-gradient(transparent 55%,rgb(8,34,120)),image-set(url(img/dord.avif) type('image/avif'),url(img/dord.jpg) type('image/jpeg'));--on:rgb(21,85,241)}
+#v2{color:rgb(3,29,47);background-image:linear-gradient(transparent 55%,rgb(236,231,212)),image-set(url(img/vantage.avif) type('image/avif'),url(img/vantage.jpg) type('image/jpeg'));--chip:rgb(3,29,47);--on:rgb(231,226,205)}
+#s{background-image:linear-gradient(transparent 55%,rgb(110,38,8)),image-set(url(img/sofia.avif) type('image/avif'),url(img/sofia.jpg) type('image/jpeg'));--on:rgb(120,40,8)}
+section .chip{margin-bottom:0}
+#osm{position:absolute}#c{bottom:20px}
+.deep{background:#000}.swim{padding-top:12vh;opacity:1;transform:none}
+@media(max-width:760px),(max-height:520px){section{padding:20px}}
