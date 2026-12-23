@@ -33,6 +33,7 @@ SVG rules: set a `viewBox`, no fixed `width/height`; `fill="none"`, `stroke="cur
 Live since 23 December 2026. Every push to `main` deploys it: Cloudflare Pages serves `public/` (set in `wrangler.toml`) as plain files: `index.html` and `404.html`, with everything they load in `public/launch/`. There is no countdown and no server code.
 
 - **Source:** `next/`. Case study words: `next/content.mjs`; the DRNDT About and the contact links: `next/about.mjs`. Build with `cd next && npm i && cd .. && node next/build.mjs`, which writes `public/` (commit both). Never edit `public/index.html` by hand.
+- Each build puts its script, styles, fonts and stills in `public/launch/v/<hash>/`. Browsers keep files for hours, so a file that changes must never keep its address.
 - `next/flat.js` and `flat.css` show the same site as a page of stills when 3D is missing or fails.
 - `public/_redirects` sends the old portfolio's pages to `/`.
 - The holding page is kept in `holding/`. Its script, styles and pictures are still in `public/`. Everything above this section, and `scripts/check.mjs` with the audits, is about that page.

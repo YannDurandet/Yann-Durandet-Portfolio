@@ -1,15 +1,23 @@
 // Builds the 3D portfolio: the page and its 404 into public/, their files into public/launch/. Usage: cd next && npm i, then from the repo root: node next/build.mjs
 import { build } from 'esbuild';
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import './about.mjs';
 
 const from = (f) => fileURLToPath(new URL(f, import.meta.url));
 const root = (f) => fileURLToPath(new URL('../public/' + f, import.meta.url));
 const to = (f) => fileURLToPath(new URL('../public/launch/' + f, import.meta.url));
-mkdirSync(to('img'), { recursive: true });
-await build({ entryPoints: [from('src.js')], bundle: true, minify: true, format: 'esm', outfile: to('app.js'), logLevel: 'warning' });
-for (const f of ['style.css', 'flat.css', 'flat.js', 'poster.jpg', 'mono-400.woff2', 'mono-500.woff2', 'mono-600.woff2', 'og.jpg', 'img/dord.jpg', 'img/vantage.jpg', 'img/sofia.jpg', 'favicon.svg', 'favicon.ico', 'apple-touch-icon.png']) copyFileSync(from(f), to(f));
+// Browsers keep these files for hours, so every version gets a folder of its own, named after what is in it.
+// A new page then never runs with an old script or stylesheet, and an unchanged version keeps its folder.
+const FILES = ['style.css', 'flat.css', 'flat.js', 'poster.jpg', 'mono-400.woff2', 'mono-500.woff2', 'mono-600.woff2', 'img/dord.jpg', 'img/vantage.jpg', 'img/sofia.jpg'];
+const app = (await build({ entryPoints: [from('src.js')], bundle: true, minify: true, format: 'esm', write: false, outfile: 'app.js', logLevel: 'warning' })).outputFiles[0].contents;
+const hash = createHash('sha256').update(app); for (const f of FILES) hash.update(readFileSync(from(f)));
+const V = `v/${hash.digest('hex').slice(0, 10)}/`;
+rmSync(to(''), { recursive: true, force: true }); mkdirSync(to(V + 'img'), { recursive: true });
+writeFileSync(to(V + 'app.js'), app);
+for (const f of FILES) copyFileSync(from(f), to(V + f));
+for (const f of ['og.jpg', 'favicon.svg', 'favicon.ico', 'apple-touch-icon.png']) copyFileSync(from(f), to(f));
 for (const f of ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'og.jpg']) copyFileSync(from(f), root(f));   // browsers and old links also ask for these at the top level
 copyFileSync(from('og.jpg'), to('share-3d.jpg'));   // X and others cache share images by address: give a new picture a new name
 
@@ -37,11 +45,11 @@ sub('<title>DRNDT Studio opening</title>', `<title>DRNDT Studio | Yann Durandet,
 <meta name="twitter:image" content="https://durandet.studio/launch/share-3d.jpg">
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Person', name: 'Yann Durandet', jobTitle: 'Brand and web designer', url: 'https://durandet.studio/', image: 'https://durandet.studio/launch/share-3d.jpg', address: { '@type': 'PostalAddress', addressLocality: 'Auckland', addressCountry: 'NZ' }, brand: { '@type': 'Brand', name: 'DRNDT Studio' }, sameAs: ['https://instagram.com/durandet.studio', 'https://www.linkedin.com/in/yann-durandet-web-designer/', 'https://x.com/YannDurandet'] })}</script>`);
 html = html.replace(/<meta name="claude:search"[^>]*>\n/, '');
-sub('href="mono-400.woff2"', 'href="/launch/mono-400.woff2"');
-sub('href="style.css"', 'href="/launch/style.css"');
-sub('src="app.js"', 'src="/launch/app.js"');
-sub('src="flat.js"', 'src="/launch/flat.js"');
-sub('href="flat.css"', 'href="/launch/flat.css"');
+sub('href="mono-400.woff2"', `href="/launch/${V}mono-400.woff2"`);
+sub('href="style.css"', `href="/launch/${V}style.css"`);
+sub('src="app.js"', `src="/launch/${V}app.js"`);
+sub('src="flat.js"', `src="/launch/${V}flat.js"`);
+sub('href="flat.css"', `href="/launch/${V}flat.css"`);
 html = html.replace(/<body[^>]*>/, '$&<!--email_off-->').replace('</body>', '<!--/email_off--></body>');   // stops Cloudflare scrambling the email address
 writeFileSync(root('index.html'), html);
 
