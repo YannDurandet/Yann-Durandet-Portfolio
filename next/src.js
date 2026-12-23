@@ -473,6 +473,7 @@ document.querySelectorAll('dialog').forEach((d) => {
   rise = () => {
     if (!dialog.open) return; let low = -1e9; if (dive < 1) { cam.updateMatrixWorld(); for (const x of [-420, 70, 670]) for (const y of [0, 80]) low = Math.max(low, (1 - V3(x, y, -662).project(cam).y) / 2 * H); }
     const home = 290 / overWater() - deepScroll, up = clamp((dive - .5) / .5), off = dive < 1 ? Math.max(0, low - home, H * (1 - up) ** 2.6) : 0;
+    if (d.parentNode.scrollTop) d.parentNode.scrollTop = 0;   // for browsers without overflow: clip
     d.style.transform = `translateY(${(off + tugged * .4).toFixed(1)}px)`; d.style.opacity = ease(clamp((dive - .58) / .36)).toFixed(3);
   }; d.addEventListener('scroll', place, { passive: true });
   // past the top, the page pulls back like the checkpoints do: let go and it settles, keep going and you are back over the harbour

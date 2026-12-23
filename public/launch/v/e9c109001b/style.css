@@ -94,7 +94,8 @@ section,#hint,#c,#osm{user-select:none;-webkit-user-select:none}section{pointer-
 /* stop the traffic, the beacon and the ripples */
 #hold{border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:14px 18px;margin:-14px 0}#hold:focus-visible{outline:1px solid;outline-offset:-8px}#hold[hidden]{display:none}.paused #hint>svg{animation-play-state:paused}#osm:hover{opacity:.8}
 /* the fade at the foot stays put while the words move under it: a mask that moves is redrawn every frame */
-.veil{position:absolute;inset:0;overflow:hidden;mask-image:linear-gradient(#000 calc(100% - 112px),transparent calc(100% - 72px))}body{background:#000 url(poster.jpg) center/cover}
+/* clip, not only hidden: a hidden box can still be scrolled, and iPhones did that to show the text while it waited below the screen */
+.deep{overflow:hidden;overflow:clip}.veil{position:absolute;inset:0;overflow:hidden;overflow:clip;mask-image:linear-gradient(#000 calc(100% - 112px),transparent calc(100% - 72px))}body{background:#000 url(poster.jpg) center/cover}
 
 /* a phone on its side: keep the words below the letters */
 @media(max-height:520px){section{gap:3px;bottom:22px}section .t{font-size:15px}#a p:has(>a){position:absolute;left:136px;bottom:-1px}#a p:has(>a) a{white-space:nowrap}}
