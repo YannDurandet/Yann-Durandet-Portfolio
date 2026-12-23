@@ -36,5 +36,6 @@ Live since 23 December 2026. Every push to `main` deploys it: Cloudflare Pages s
 - `next/flat.js` and `flat.css` show the same site as a page of stills when 3D is missing or fails.
 - `public/_redirects` sends the old portfolio's pages to `/`.
 - The holding page is kept in `holding/`. Its script, styles and pictures are still in `public/`. Everything above this section, and `scripts/check.mjs` with the audits, is about that page.
+- `next/shore.json` is the far side of the harbour: ground heights from LINZ through the open Terrain Tiles (CC BY 4.0, keep the LINZ credit on the page) and OpenStreetMap houses for Devonport, with Rangitoto at its true distance. `next/mono-*.woff2` is IBM Plex Mono cut down to the letters the site uses (OFL, `next/mono-LICENSE.txt`).
 - The map data needs the "© OpenStreetMap" credit to stay visible.
 

@@ -9,7 +9,7 @@ const root = (f) => fileURLToPath(new URL('../public/' + f, import.meta.url));
 const to = (f) => fileURLToPath(new URL('../public/launch/' + f, import.meta.url));
 mkdirSync(to('img'), { recursive: true });
 await build({ entryPoints: [from('src.js')], bundle: true, minify: true, format: 'esm', outfile: to('app.js'), logLevel: 'warning' });
-for (const f of ['style.css', 'flat.css', 'flat.js', 'poster.jpg', 'text.woff2', 'og.jpg', 'img/dord.jpg', 'img/vantage.jpg', 'img/sofia.jpg', 'favicon.svg', 'favicon.ico', 'apple-touch-icon.png']) copyFileSync(from(f), to(f));
+for (const f of ['style.css', 'flat.css', 'flat.js', 'poster.jpg', 'mono-400.woff2', 'mono-500.woff2', 'mono-600.woff2', 'og.jpg', 'img/dord.jpg', 'img/vantage.jpg', 'img/sofia.jpg', 'favicon.svg', 'favicon.ico', 'apple-touch-icon.png']) copyFileSync(from(f), to(f));
 for (const f of ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'og.jpg']) copyFileSync(from(f), root(f));   // browsers and old links also ask for these at the top level
 copyFileSync(from('og.jpg'), to('share-3d.jpg'));   // X and others cache share images by address: give a new picture a new name
 
@@ -37,6 +37,7 @@ sub('<title>DRNDT Studio opening</title>', `<title>DRNDT Studio | Yann Durandet,
 <meta name="twitter:image" content="https://durandet.studio/launch/share-3d.jpg">
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Person', name: 'Yann Durandet', jobTitle: 'Brand and web designer', url: 'https://durandet.studio/', image: 'https://durandet.studio/launch/share-3d.jpg', address: { '@type': 'PostalAddress', addressLocality: 'Auckland', addressCountry: 'NZ' }, brand: { '@type': 'Brand', name: 'DRNDT Studio' }, sameAs: ['https://instagram.com/durandet.studio', 'https://www.linkedin.com/in/yann-durandet-web-designer/', 'https://x.com/YannDurandet'] })}</script>`);
 html = html.replace(/<meta name="claude:search"[^>]*>\n/, '');
+sub('href="mono-400.woff2"', 'href="/launch/mono-400.woff2"');
 sub('href="style.css"', 'href="/launch/style.css"');
 sub('src="app.js"', 'src="/launch/app.js"');
 sub('src="flat.js"', 'src="/launch/flat.js"');

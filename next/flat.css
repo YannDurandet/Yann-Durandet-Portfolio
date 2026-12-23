@@ -9,7 +9,6 @@ section{position:relative;inset:auto!important;min-height:100svh;align-content:e
 #v2{color:rgb(3,29,47);background-image:linear-gradient(transparent 55%,rgb(236,231,212)),url(img/vantage.jpg);--chip:rgb(3,29,47);--on:rgb(231,226,205)}
 #s{background-image:linear-gradient(transparent 55%,rgb(110,38,8)),url(img/sofia.jpg);--on:rgb(120,40,8)}
 section .chip{margin-bottom:0}
-.t{font-family:Text,system-ui,sans-serif;font-size:16px}
 #osm{position:absolute}#c{bottom:20px}
 .deep{background:#000}.swim{padding-top:12vh;opacity:1;transform:none}
 @media(max-width:760px),(max-height:520px){section{padding:20px}}

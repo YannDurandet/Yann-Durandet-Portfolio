@@ -1,6 +1,7 @@
 import { tower, TOWER_GLSL } from './tower.js';
 import { collection, CAR_GLSL } from './cars.js';
 import city from './city.json';
+import shore from './shore.json';
 import shapes from './shapes.json';
 import * as THREE from 'three';
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
@@ -10,37 +11,6 @@ THREE.ColorManagement.enabled = false;
 const $ = (s) => document.querySelector(s), Q = new URLSearchParams(location.search);
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = (x) => x * x * (3 - 2 * x), lerp = (a, b, t) => a + (b - a) * t;
-
-/* ---- lettering: Hershey Simplex, the plotter alphabet drawn at the US Naval Weapons Laboratory in 1967 ---- */
-function write(text, size, max = 1e9) {
-  const words = text.split(' ');
-  if (words.length > 1 && max < 1e9) {                                // wrap by the word when the line is too long for a phone
-    const rows = ['']; for (const w of words) { const n = rows.at(-1) ? `${rows.at(-1)} ${w}` : w; if (write(n, size).w > max && rows.at(-1)) rows.push(w); else rows[rows.length - 1] = n; }
-    const parts = rows.map((s) => write(s, size)); return { rows: parts.map((p) => p.d), w: Math.max(...parts.map((p) => p.w)) };
-  }
-  const k = size / 21; let x = 0, d = '';
-  for (const c0 of text) {
-    const [ch, mark] = c0.normalize('NFD');                          // te reo macrons get their own pen stroke
-    if (ch === ' ') { x += 13; continue; }
-    const st = shapes.font[ch] || []; let w = 0;
-    for (const s of st) { d += s.map(([a, b], i) => `${i ? 'L' : 'M'}${((x + a) * k).toFixed(2)} ${((b + 12) * k).toFixed(2)}`).join(''); for (const [a] of s) w = Math.max(w, a); }
-    if (mark === '\u0304') { const y = ((ch < 'a' ? -15 : -9) + 12) * k; d += `M${((x + 3) * k).toFixed(2)} ${y.toFixed(2)}H${((x + w - 2) * k).toFixed(2)}`; }
-    x += w + 5;
-  }
-  return { d, w: x * k };
-}
-// The quote always sits on the same number of rows: find the most even split, then the largest size that fits
-function rowsOf(text, n, size, max) {
-  const w = text.split(' '); let best = null;
-  const cut = (i, k, out) => { if (k === 1) { const rows = [...out, w.slice(i).join(' ')].map((s) => write(s, 21)), m = Math.max(...rows.map((p) => p.w)), q = rows.reduce((a, p) => a + p.w * p.w, 0); if (!best || m < best.m - 1 || m < best.m + 1 && q < best.q) best = { m, q, rows: [...out, w.slice(i).join(' ')] }; return; } for (let j = i + 1; j <= w.length - k + 1; j++) cut(j, k - 1, [...out, w.slice(i, j).join(' ')]); };
-  cut(0, n, []); const s = Math.min(size, 21 * max / best.m), rows = best.rows.map((x) => write(x, s)); return { s, rows: rows.map((p) => p.d), w: best.m * s / 21 };
-}
-const letter = (el) => {
-  const text = el.dataset.text ||= el.textContent; if (el.dataset.rows) { const { s, rows, w } = rowsOf(text, +el.dataset.rows, Math.min(+el.dataset.size, Math.max(16, (innerHeight * .55 - 118) / 4.85)), innerWidth < 760 ? innerWidth - 40 : innerWidth * .84); el.innerHTML = `<svg width="${w.toFixed(1)}" height="${(s * (1.35 + (rows.length - 1) * 1.6)).toFixed(1)}" role="img" aria-label="${text}">${rows.map((d, i) => `<path style="stroke-width:${clamp(s / 13, 1.5, 3.4).toFixed(2)}" transform="translate(0 ${(i * s * 1.6).toFixed(1)})" d="${d}"/>`).join('')}</svg>`; return; }
-  const z = innerWidth < 760 && el.dataset.small ? +el.dataset.small : +el.dataset.size, s = text.includes(' ') ? z : Math.min(z, z * (innerWidth - 40) / write(text, z).w), label = text, { d, rows = [d], w } = write(label, s, Math.min(innerWidth - 40, el.closest('.deep') ? Math.min(innerWidth * .84, el.dataset.max || 9e3) : el.closest('dialog') ? innerWidth < 760 ? innerWidth - 90 : 560 : 1e9)), a = el.matches('a'), h = s * 1.35 + (rows.length - 1) * s * 1.75;
-  el.innerHTML = `<svg width="${w.toFixed(1)}" height="${h}" role="img" aria-label="${label}">${rows.map((r, i) => `<path transform="translate(0 ${i * s * 1.75})" d="${r}"/>`).join('')}${a ? `<path class="u" pathLength="1" d="M0 ${s * 1.6}H${w.toFixed(1)}"/>` : ''}</svg>`;
-};
-document.querySelectorAll('.t').forEach(letter); { let wide = innerWidth; addEventListener('resize', () => { document.querySelectorAll(innerWidth === wide ? '[data-rows]' : '.t').forEach(letter); wide = innerWidth; }); }   // turning a phone wraps every line again
 
 /* ---- geometry ---- */
 const G = [];
@@ -55,13 +25,14 @@ for (const [h, m, ...rs] of city.b) {
   if (H > m / 5) push(up(new THREE.ExtrudeGeometry(shape(rs), { depth: H - m / 5, bevelEnabled: false }), m / 5 + 2), 1 + Math.random() * .4);
 }
 for (const rs of city.l) push(up(new THREE.ExtrudeGeometry(shape(rs), { depth: 8, bevelEnabled: false }), -6), 2);
-for (const [h, ...c] of city.f) {
+const house = (base, h, c) => {
   const p = [], v = []; for (let i = 0, x = 0, z = 0; i < c.length; i += 2) { x += c[i]; z += c[i + 1]; p.push(new THREE.Vector2(x, z)); }
   if (THREE.ShapeUtils.isClockWise(p)) p.reverse();
-  const n = [], a = p.length; for (let i = 0; i < a; i++) { const s = p[i], e = p[(i + 1) % a], dx = e.x - s.x, dz = e.y - s.y, l = Math.hypot(dx, dz) || 1; v.push(s.x, 2, s.y, s.x, h + 2, s.y, e.x, h + 2, e.y, s.x, 2, s.y, e.x, h + 2, e.y, e.x, 2, e.y); for (let k = 0; k < 6; k++) n.push(dz / l, 0, -dx / l); }
-  for (const f of THREE.ShapeUtils.triangulateShape(p, [])) for (const k of f) { v.push(p[k].x, h + 2, p[k].y); n.push(0, 1, 0); }
+  const n = [], a = p.length; for (let i = 0; i < a; i++) { const s = p[i], e = p[(i + 1) % a], dx = e.x - s.x, dz = e.y - s.y, l = Math.hypot(dx, dz) || 1; v.push(s.x, base, s.y, s.x, h + base, s.y, e.x, h + base, e.y, s.x, base, s.y, e.x, h + base, e.y, e.x, base, e.y); for (let k = 0; k < 6; k++) n.push(dz / l, 0, -dx / l); }
+  for (const f of THREE.ShapeUtils.triangulateShape(p, [])) for (const k of f) { v.push(p[k].x, h + base, p[k].y); n.push(0, 1, 0); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); push(g, 1 + Math.random() * .4);
-}
+};
+for (const [h, ...c] of city.f) house(2, h, c);
 const TOWER = new THREE.Vector3(-161.8, 2, 661.9);
 { const parts = []; tower((g0, id) => { const g = g0.index ? g0.toNonIndexed() : g0; g.deleteAttribute('uv'); g.setAttribute('id', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(id), 1)); parts.push(g); }); G.push(mergeGeometries(parts).translate(TOWER.x, TOWER.y, TOWER.z)); }
 
@@ -84,6 +55,14 @@ const VDIR = new THREE.Vector3(26 - 57, 0, 1223 - 1134).normalize(), VGATE = new
 const SDIR = new THREE.Vector3(0, 0, -1), SW = 200, SK = SW / 330, SGATE = new THREE.Vector3(-282, 122, 690), city1 = G.length, gearRing = shapes.sofia[1].match(/M[^M]*/g);   // the gear turns, so it leaves the still city and lives with the moving things
 [shapes.sofia[0], gearRing.filter((_, i) => i && i !== 3).join('')].forEach((d, i) => hang(solid([d], SW, 26 * SK, .6 * SK, false, shapes.sofia), SGATE, SDIR, 5 + i, .2))   // bevels count as the face, so no orange line between the gear and the letters
 ;
+// Across the harbour: the North Shore with Devonport's houses on their real hills, and Rangitoto at its true distance, 11 km out
+const city2 = G.length; for (const [base, h, ...c] of shore.f) house(base, h, c);
+[shore.a, shore.b].forEach(([x0, z0, s, cols, hs], i) => {
+  const v = [], ix = []; hs.forEach((h, k) => v.push(x0 + k % cols * s, h / 2, z0 + Math.floor(k / cols) * s));
+  hs.forEach((h, k) => { const r = k + 1, d = k + cols, e = d + 1; if (r % cols && e < hs.length && Math.max(h, hs[r], hs[d], hs[e]) > 0) ix.push(k, d, r, r, d, e); });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(ix); g.computeVertexNormals(); push(g, 2.2 + i * .1);
+});
+const shoreGeo = mergeGeometries(G.splice(city2));
 // cut into 700 m tiles so anything off screen costs nothing
 const TILES = new Map(); for (const g of G.slice(0, city1)) { const p = g.attributes.position, big = p.count > 5000 || g.attributes.id.getX(0) > 1.5, k = big ? `x${TILES.size}` : `${Math.floor(p.getX(0) / 700)},${Math.floor(p.getZ(0) / 700)}`; if (!TILES.has(k)) TILES.set(k, []); TILES.get(k).push(g); }
 const tiles = [...TILES.values()].map((g) => mergeGeometries(g)), sofiaGeo = mergeGeometries(G.slice(city1));
@@ -99,20 +78,20 @@ R.debug.onShaderError = () => bail('a shader did not compile');
   v.addEventListener('webglcontextlost', () => { const wait = () => setTimeout(() => (document.hidden ? wait() : bail('the graphics did not come back')), 4000); wait(); });
   v.addEventListener('webglcontextrestored', () => { try { sessionStorage.setItem(KEY, n + 1); } catch { n = 9; } if (n < 3) location.reload(); else bail('the graphics keep failing'); }); }
 R.autoClear = false; R.outputColorSpace = THREE.LinearSRGBColorSpace;
-const cam = new THREE.PerspectiveCamera(30, 1, 2, 6000), mir = new THREE.PerspectiveCamera(), scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(30, 1, 2, 18000), mir = new THREE.PerspectiveCamera(), scene = new THREE.Scene();
 const SM = Q.get('sm') | 0 || 2048;
 const depthRT = () => new THREE.WebGLRenderTarget(SM, SM, { depthTexture: new THREE.DepthTexture(SM, SM, THREE.UnsignedIntType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
 const lights = [0, 1].map(() => ({ rt: depthRT(), cam: new THREE.OrthographicCamera(), m: new THREE.Matrix4(), d: new THREE.Vector3() }));
 // The Vantage collection, parked in an arc under the name with every nose on the camera: E-Type, 33 Stradale, Cayenne, A110
 const LOT = [[-47, 2.22, .80], [-16, 1.98, .84], [16, 2.46, .97], [47, 1.92, .74]].map(([deg, hl, hw]) => { const yaw = deg * Math.PI / 180, across = 8.6 * Math.sin(yaw), along = -18.2 + 8.6 * Math.cos(yaw), a = Math.atan2(VDIR.z, VDIR.x) + yaw; return { x: VGATE.x + VDIR.x * along - VDIR.z * across, z: VGATE.z + VDIR.z * along + VDIR.x * across, a, hl, hw }; });
-const common = { lot: { value: LOT.map((c) => new THREE.Vector4(c.x, c.z, Math.cos(c.a), Math.sin(c.a))) }, lots: { value: LOT.map((c) => new THREE.Vector2(c.hl, c.hw)) }, key: { value: lights[0].d }, sky: { value: lights[1].d }, mk: { value: lights[0].m }, ms: { value: lights[1].m }, sk: { value: lights[0].rt.depthTexture }, ss: { value: lights[1].rt.depthTexture }, eye: { value: new THREE.Vector3() }, seed: { value: 0 }, integ: { value: 0 }, clip: { value: 0 }, fog: { value: 1 }, hoop: { value: new THREE.Vector4(RING.x, RING.y, RING.z, RR) } };
+const common = { lot: { value: LOT.map((c) => new THREE.Vector4(c.x, c.z, Math.cos(c.a), Math.sin(c.a))) }, lots: { value: LOT.map((c) => new THREE.Vector2(c.hl, c.hw)) }, key: { value: lights[0].d }, sky: { value: lights[1].d }, mk: { value: lights[0].m }, ms: { value: lights[1].m }, sk: { value: lights[0].rt.depthTexture }, ss: { value: lights[1].rt.depthTexture }, eye: { value: new THREE.Vector3() }, seed: { value: 0 }, integ: { value: 0 }, clip: { value: 0 }, fog: { value: 1 }, star: { value: 0 }, hoop: { value: new THREE.Vector4(RING.x, RING.y, RING.z, RR) } };
 const mat = new THREE.ShaderMaterial({
   uniforms: common, side: THREE.DoubleSide,
   vertexShader: `attribute float id; attribute vec4 arch; varying vec4 cut; varying vec3 w, n; varying float vid; void main(){ vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; n = mat3(modelMatrix) * normal; vid = id; cut = arch; gl_Position = projectionMatrix * viewMatrix * p; }`,
   fragmentShader: `precision highp float; varying vec3 w, n; varying float vid;
-  uniform vec3 key, sky, eye; uniform mat4 mk, ms; uniform sampler2D sk, ss; uniform float seed, integ, clip, fog; uniform vec4 hoop;
+  uniform vec3 key, sky, eye; uniform mat4 mk, ms; uniform sampler2D sk, ss; uniform float seed, integ, clip, fog, star; uniform vec4 hoop;
   float hash(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
-  float sh(sampler2D t, mat4 m, vec3 p, float b){ vec4 q = m * vec4(p, 1.); vec3 c = q.xyz / q.w * .5 + .5; if (c.x < 0. || c.y < 0. || c.x > 1. || c.y > 1.) return 1.; return step(c.z - b, texture2D(t, c.xy).r); }
+  float sh(sampler2D t, mat4 m, vec3 p, float b){ vec4 q = m * vec4(p, 1.); vec3 c = q.xyz / q.w * .5 + .5; if (c.x < 0. || c.y < 0. || c.x > 1. || c.y > 1. || c.z > 1.) return 1.; return step(c.z - b, texture2D(t, c.xy).r); }
   float line(float v, float width){ float a = fwidth(v); float f = abs(fract(v - .5) - .5); return (1. - smoothstep(width, width + a, f)) * clamp(1.6 - a * 2.2, 0., 1.); }
   varying vec4 cut; uniform vec4 lot[4]; uniform vec2 lots[4]; ${CAR_GLSL} ${TOWER_GLSL}
   void main(){
@@ -133,6 +112,7 @@ const mat = new THREE.ShaderMaterial({
       N = normalize(N + glass * detail * (vec3(hash(vec3(cell, 3.)), hash(vec3(cell, 5.)), hash(vec3(cell, 8.))) - .5) * .09);
     }
     if (vid > 1.5 && vid < 2.5) { float a0 = length(w.xz - vec2(-900., 2600.)); alb = .17 + .05 * line(a0 / 9., .04) + .035 * line(a0 / .9, .12); }
+    if (vid > 2.1 && vid < 2.4) { float t = w.y / 10., e = max(fwidth(t), 1e-4); alb = .24 + .5 * smoothstep(.0005, .003, e) * (1. - smoothstep(0., 1.3 * e, abs(fract(t - .5) - .5))) * clamp(1.3 - e * 2.5, 0., 1.); }   // hills carry contour lines, one every 10 m
     if (vid < 1.5 && N.y > .9) alb = (.34 + .42 * fract(vid * 53.)) * (1. - .25 * line(w.x / 2.4, .06));
     if (vid > 2.5) alb = vid < 3.5 && N.y < .5 ? .62 : .95; if (vid > 7.9 && vid < 9.) skytower(vid, w - vec3(${TOWER.toArray().map((v) => v.toFixed(1)).join(', ')}), alb, rough);
     float nl = max(dot(N, key), 0.), nh = max(dot(N, normalize(key + V)), 0.), a2 = rough * rough; a2 *= a2;
@@ -147,14 +127,15 @@ const mat = new THREE.ShaderMaterial({
     vec3 hv = vec3((w.xz - hoop.xz) * (hoop.w / max(length(w.xz - hoop.xz), 1.) - 1.), hoop.y - w.y).xzy; float hd = length(hv); c += alb * (.25 + .75 * max(dot(N, hv / max(hd, .1)), 0.)) * 1.1 / (1. + hd * hd / 500.);
     float speck = -log(max(hash(vec3(gl_FragCoord.xy, seed)), 1e-3));                    // radar speckle is exponential; it averages out as looks add up
     c *= mix(1., speck, .3); if (vid > 6.5 && vid < 7.5) c = 3.2;
-    c *= mix(1., exp(-max(dist - 900., 0.) / 2300.), fog);
+    c *= mix(1., exp(-max(dist - 900., 0.) / (vid > 2.25 && vid < 2.4 ? 16000. : 2300.)), fog);
+    if (vid > 7.9 && vid < 9.) c = mix(c, 2.6 + c * 4., star);   // over the harbour the Sky Tower is lit like a landmark
     gl_FragColor = vec4(c, vid > 4.5 && vid < 5.5 ? 1. : 0., vid > 5.5 && vid < 6.2 ? 1. : 0., vid > 6.2 && vid < 6.5 || motor ? 0. : 1. - under); }`,
 });
-const sign = new THREE.Mesh(signGeo, mat), sofia = new THREE.Mesh(sofiaGeo, mat), parked = new THREE.Group(); collection().forEach((g, i) => { const m = new THREE.Mesh(g, mat); m.position.set(LOT[i].x, 2, LOT[i].z); m.rotation.y = -LOT[i].a; parked.add(m); }); scene.add(parked, ...tiles.map((g) => new THREE.Mesh(g, mat)), sofia, sign);   // Sofia reads from the south, so it stays hidden until the camera is round there
+const sign = new THREE.Mesh(signGeo, mat), sofia = new THREE.Mesh(sofiaGeo, mat), parked = new THREE.Group(); collection().forEach((g, i) => { const m = new THREE.Mesh(g, mat); m.position.set(LOT[i].x, 2, LOT[i].z); m.rotation.y = -LOT[i].a; parked.add(m); }); const north = new THREE.Mesh(shoreGeo, mat); scene.add(north, parked, ...tiles.map((g) => new THREE.Mesh(g, mat)), sofia, sign);   // Sofia reads from the south, so it stays hidden until the camera is round there
 const flat = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
 const HF = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
 const rtR = new THREE.WebGLRenderTarget(4, 4, HF), rtA = new THREE.WebGLRenderTarget(4, 4, { ...HF, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }), rtF = new THREE.WebGLRenderTarget(4, 4, { ...HF, samples: 4 }), sum = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { ...HF, type: THREE.FloatType, depthBuffer: false })), glow = [0, 1, 2, 3].map(() => new THREE.WebGLRenderTarget(4, 4, { ...HF, depthBuffer: false }));
-const water = new THREE.Mesh(new THREE.PlaneGeometry(16000, 16000).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+const water = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
   uniforms: { r: { value: rtR.texture }, res: { value: new THREE.Vector2() }, seed: common.seed, eye: common.eye, sk: common.sk, mk: common.mk, hoop: common.hoop },
   vertexShader: `varying vec3 w; void main(){ w = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
   fragmentShader: `precision highp float; varying vec3 w; uniform sampler2D r; uniform vec2 res; uniform float seed; uniform vec3 eye; uniform sampler2D sk; uniform mat4 mk; uniform vec4 hoop;
@@ -221,7 +202,7 @@ const KEYS = [
   [V3(400, 700, -2130), V3(20, 40, -330), 30], [V3(390, 590, -1660), V3(60, 10, -250), 37], [V3(330, 330, -900), V3(170, 0, -60), 45], [V3(300, 150, -330), V3(262, 10, 160), 53], [V3(289, 62, 70), V3(215, 14, 310), 60], [V3(241, 34, 232), V3(180, 13, 450), 66], [V3(193, 18, 396), V3(146, 11, 590), 66], [V3(154, 10, 556), V3(104, 9, 755), 66], [V3(114, 6, 722), st(0, 10), 66], [st(-27, 4.2), st(0, 9.2), 66],
   [st(30, 5), st(90, 8), 72], [V3(33, 7, 963), V3(8, 8, 1034), 74], [V3(8, 8, 1034), V3(-22, 9, 1124), 72], [sv(-90, 6), sv(-10, 9), 68], [sv(-45, 4.6), sv(0, 8.6), 64], [sv(-23, 3.7), sv(0, 7.5), 60],
   [sv(24, 11), sv(90, 18), 72], [V3(-97, 50, 1334), V3(-90, 60, 1460), 72], [V3(-150, 130, 1440), V3(-330, 70, 1390), 66], [V3(-270, 205, 1420), V3(-430, 120, 1050), 58], [V3(-350, 222, 1320), V3(-370, 150, 740), 54], [V3(-272, 192, 925), V3(-262, 140, 640), 52],
-  [V3(-330, 262, 800), V3(-290, 130, 60), 60], [V3(-230, 300, 60), V3(-120, 60, -640), 62], [V3(20, 330, -760), V3(330, 120, -1500), 62], [V3(330, 430, -1480), V3(560, 160, -1330), 58], [V3(480, 600, -1960), V3(260, 60, -900), 40], [V3(400, 700, -2130), V3(20, 40, -330), 30],
+  [V3(-330, 262, 800), V3(-290, 130, 60), 60], [V3(-230, 300, 60), V3(-120, 60, -640), 62], [V3(20, 330, -760), V3(860, 150, -1350), 50], [V3(330, 430, -1480), V3(1290, 170, -1320), 50], [V3(480, 600, -1960), V3(260, 60, -900), 40], [V3(400, 700, -2130), V3(20, 40, -330), 30],
 ];
 const eyeP = new THREE.CatmullRomCurve3(KEYS.map((k) => k[0]), false, 'catmullrom', .5), lookP = new THREE.CatmullRomCurve3(KEYS.map((k) => k[1]), false, 'catmullrom', .5);
 const STOPS = [0, .235, .49, .742], HOME = 27;
@@ -244,7 +225,11 @@ const pose = () => {
     const a = Math.atan2(TOWER.x - cam.position.x, cam.position.z - TOWER.z) - Math.atan(lerp(.80, .69, land) * t); l.lerp(V3(cam.position.x + Math.sin(a) * d, cam.position.y - d * Math.tan(lerp(12, 15, land) * Math.PI / 180), cam.position.z - Math.cos(a) * d), hug);
   }
   const drop = still ? 0 : (1 - clamp((performance.now() - t0) / 2200)) ** 3; if (drop > 0 && !Q.has('manual')) { cam.position.y += 620 * drop; dirty = true; }
-  common.fog.value = 1 - dive;
+  common.fog.value = 1 - dive; common.star.value = clamp(Math.max(1.6 - key / 2.5, (key - 24.5) / 1.5));
+  if (swing.x || swing.y) {                                          // a drag turns the camera round what it is looking at
+    const arm = cam.position.clone().sub(l), low = cam.position.y; arm.applyAxisAngle(V3(0, 1, 0), -swing.x * .34); arm.applyAxisAngle(V3(arm.z, 0, -arm.x).normalize(), -swing.y * .16);
+    cam.position.copy(l).add(arm); cam.position.y = Math.max(cam.position.y, low * .75, 3);
+  }
   const i = Math.min(KEYS.length - 2, Math.floor(key)); cam.fov = lerp(KEYS[i][2], KEYS[i + 1][2], key - i) + 21 * nar * air; cam.up.set(0, 1, 0); cam.lookAt(l); cam.rotateZ(clamp(vel * 1.6, -.06, .06));
   if (dive > 0) {                                                    // straight down on the water in front of the letters, panning as the text scrolls
     const e = ease(dive), D = 4600, fov = 2 * Math.atan(overWater() * H / 2 / D) * 180 / Math.PI, mpp = overWater();   // a long lens, so the T sits square in its ring
@@ -262,7 +247,7 @@ const glide = (x) => { const a = x ** 1.9, b = (1 - x) ** 2.5; return a / (a + b
 const top = () => station % 4 === 0;                                  // the loop only runs forwards: Sofia leads on to DRNDT, but DRNDT is the top of the page
 function fly(n) {
   if (flight || n === station || top() && n < station) return; const legs = Math.abs(n - station); document.querySelector('.fan:popover-open')?.hidePopover();
-  flight = { from: prog, to: stopAt(n), n, t: 0, d: legs === 1 ? [3, 2.7, 3, 3.4][((Math.min(n, station) % 4) + 4) % 4] : 2.4 + legs * 1.3 }; pull = 0; calm = false; settle = performance.now() + 700; dirty = true;
+  flight = { from: prog, to: stopAt(n), n, t: 0, d: legs === 1 ? [3, 2.7, 3, 6][((Math.min(n, station) % 4) + 4) % 4] : 2.4 + legs * 1.3 }; pull = 0; calm = false; settle = performance.now() + 700; dirty = true;
 }
 function shove(d) { if (flight) return; pull = clamp(pull + d, top() ? 0 : -NEED, NEED); if (Math.abs(pull) >= NEED) fly(station + Math.sign(pull)); }
 const busy = () => !!document.querySelector('dialog[open]');
@@ -273,6 +258,20 @@ addEventListener('wheel', (e) => {
   if (!calm && !flight && now > settle && (now - quiet > 140 || size > 12 && size > trail * 1.6)) calm = true;
   quiet = now; trail = Math.max(size, trail * .9); if (calm) shove(clamp(d, -110, 110));
 }, { passive: false });
+// Click and drag: the view gives like it is on a rubber band, and springs back to the project on release
+const swing = { x: 0, y: 0, vx: 0, vy: 0 }; let grab = null, dragged = false;
+if (!still) {
+  addEventListener('pointerdown', (e) => { dragged = false; if (e.isPrimary && e.button === 0 && !busy() && !e.target.closest?.('a,button')) grab = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0 }; });
+  addEventListener('pointermove', (e) => { if (grab?.id !== e.pointerId) return; const dx = e.clientX - grab.x0, dy = e.pointerType === 'mouse' ? e.clientY - grab.y0 : 0; if (!dragged && Math.hypot(dx, dy) < 6) return; dragged = true; document.documentElement.classList.add('drag'); const s = Math.min(innerWidth, 900) * .45; grab.x = Math.tanh(dx / s); grab.y = Math.tanh(dy / s); });   // up and down stays the swipe between projects on a phone
+  const drop = () => { grab = null; document.documentElement.classList.remove('drag'); }; for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, drop);
+}
+function spring(dt) {
+  if (grab && (flight || busy())) grab = null;
+  if (grab) { const k = 1 - Math.exp(-dt * 12); swing.x = lerp(swing.x, grab.x, k); swing.y = lerp(swing.y, grab.y, k); swing.vx = swing.vy = 0; return; }
+  if (!swing.x && !swing.y && !swing.vx && !swing.vy) return;
+  for (let i = 0; i < 4; i++) for (const a of ['x', 'y']) { swing['v' + a] += (-95 * swing[a] - 8.5 * swing['v' + a]) * dt / 4; swing[a] += swing['v' + a] * dt / 4; }
+  if (Math.hypot(swing.x, swing.y) < 8e-4 && Math.hypot(swing.vx, swing.vy) < .01) swing.x = swing.y = swing.vx = swing.vy = 0;
+}
 let ty = null; const loose = (e) => !busy() && e.touches.length === 1;
 addEventListener('touchstart', (e) => { ty = loose(e) ? e.touches[0].clientY : null; held = ty !== null; }, { passive: true });
 addEventListener('touchmove', (e) => { if (ty === null || !loose(e)) return; e.preventDefault(); const y = e.touches[0].clientY; shove((ty - y) * 3); ty = flight ? null : y; }, { passive: false });
@@ -307,7 +306,7 @@ part(new THREE.TorusGeometry(.3, .035, 6, 14, Math.PI).rotateX(-Math.PI / 2).tra
 for (const [x, z, w, q] of [[.8, 1.75, .3, .34], [-.8, 1.75, .3, .34], [.78, -1.65, .38, .35], [-.78, -1.65, .38, .35]]) { part(new THREE.CylinderGeometry(q, q, w, 20).rotateZ(Math.PI / 2).translate(x, q, z), 6); part(new THREE.CylinderGeometry(.2, .2, w + .02, 14).rotateZ(Math.PI / 2).translate(x, q, z), 8); }
 part(block(-.07, .07, .32, .46, -2.63, -2.58), 7);
 const carGeo = mergeGeometries(CAR), occl = `uniform sampler2D dep; uniform vec2 res; uniform vec2 nf; float lin(float d){ return nf.x * nf.y / (nf.y - d * (nf.y - nf.x)); } void hide(){ if (lin(gl_FragCoord.z) > lin(texture2D(dep, gl_FragCoord.xy / res).r) + .35 + lin(gl_FragCoord.z) * .004) discard; }`;
-const fxu = { dep: { value: rtA.depthTexture }, res: water.material.uniforms.res, nf: { value: new THREE.Vector2(2, 6000) }, time: { value: 0 }, key: common.key, mk: common.mk, sk: common.sk, eye: common.eye };
+const fxu = { dep: { value: rtA.depthTexture }, res: water.material.uniforms.res, nf: { value: new THREE.Vector2(2, 18000) }, time: { value: 0 }, key: common.key, mk: common.mk, sk: common.sk, eye: common.eye };
 const carMat = new THREE.ShaderMaterial({ uniforms: fxu, side: THREE.DoubleSide,
   vertexShader: `attribute float id; varying vec3 w, n; varying float vid; void main(){ vec4 p = modelMatrix * instanceMatrix * vec4(position, 1.); w = p.xyz; n = mat3(modelMatrix * instanceMatrix) * normal; vid = id; gl_Position = projectionMatrix * viewMatrix * p; }`,
   fragmentShader: `precision highp float; varying vec3 w, n; varying float vid; uniform vec3 key, eye; uniform mat4 mk; uniform sampler2D sk; ${occl}
@@ -383,7 +382,7 @@ function fx(dt) {
   R.setRenderTarget(rtF); R.setClearColor(0, 0); R.clear(); R.render(live3d, cam); R.setClearColor(0, 1);
 }
 
-function look() { parked.visible = key > 9.4 && key < 17.5; sofia.visible = key > 16 && key < 22.4; sign.visible = key > 9.9 && key < 22.4;                                                  // one look of the sensor
+function look() { north.visible = key > 17 && key < 26.6 && !dive; parked.visible = key > 9.4 && key < 17.5; sofia.visible = key > 16 && key < 22.4; sign.visible = key > 9.9 && key < 22.4;                                                  // one look of the sensor
   const i = looks + 1, jx = hal(i, 2) - .5, jy = hal(i, 3) - .5, w = rtA.width, h = rtA.height;
   common.seed.value = (frame++ % 997) + 1; common.eye.value.copy(cam.position);
   const k = KEY.clone().lerp(KEY2, clamp((key - 4) * .7)).lerp(KEY3, clamp((key - 16.5) * .8)).lerp(KEY, clamp((key - 21.5) / 3)).normalize(), sp = dive ? .006 : still || looks ? .045 : 0; k.x += (hal(i, 5) - .5) * sp; k.y += (hal(i, 7) - .5) * sp; aim(lights[0], k.normalize());
@@ -415,13 +414,17 @@ function show(now, fresh) {
 
 /* ---- point at a building and it is boxed with its real name and height ---- */
 const names = city.n.map(([n, h, x0, z0, x1, z1]) => ({ n, h, b: new THREE.Box3(V3(x0, 2, z0), V3(x1, h + 2, z1)) })), ray = new THREE.Raycaster(), box = $('#box'); let hit = null;
-names.push({ n: 'DRNDT Studio', b: new THREE.Box3().setFromBufferAttribute(logo.attributes.position) });
+const LETTERS = new THREE.Box3().setFromBufferAttribute(logo.attributes.position); names.push({ n: 'DRNDT Studio', b: LETTERS });
 /* ---- pings: where each project is ---- */
+const CH = 9.6;   // one character of 16px IBM Plex Mono
 const PING = [['b', GATE, '#6f9dff', 'DORD'], ['v', VGATE, '#e7e2cd', 'Vantage'], ['s', V3(-392, 40, 740), '#ff6a2b', 'Sofia']].map(([id, at, col, name], i) => {
-  const el = document.createElementNS('http://www.w3.org/2000/svg', 'a'), w = write(name, 14), top = [90, 230, innerWidth < 700 ? 60 : 170][i]; el.setAttribute('href', `#${id}`); el.setAttribute('aria-label', `Fly to ${name}`); el.style.color = col;
-  el.innerHTML = `<rect x="-8" y="-28" width="${w.w + 26}" height="44" fill="transparent"/><path class="beam"/><g class="rings"><ellipse/><ellipse/><ellipse/></g><path class="dot" d="M0 -5L5 0L0 5L-5 0Z"/><path class="nm s" transform="translate(12 -9)" d="${w.d}"/><path class="nm" transform="translate(12 -9)" d="${w.d}"/>`;
-  $('#pings').prepend(el); el.addEventListener('click', (e) => { e.preventDefault(); to(i + 1); }); return { el, at, top, w: w.w, k: [9, 15, 21][i], beam: el.querySelector('.beam'), rings: [...el.querySelectorAll('ellipse')], dot: [...el.querySelectorAll('.dot,.nm,rect')] };
+  const el = document.createElementNS('http://www.w3.org/2000/svg', 'a'), top = [90, 230, innerWidth < 700 ? 60 : 170][i]; el.setAttribute('href', `#${id}`); el.setAttribute('aria-label', `Fly to ${name}`); el.style.color = col;
+  el.innerHTML = `<rect x="-8" y="-28" width="${name.length * CH + 26}" height="44" fill="transparent"/><path class="beam"/><g class="rings"><ellipse/><ellipse/><ellipse/></g><path class="dot" d="M0 -5L5 0L0 5L-5 0Z"/><text class="nm" x="12" y="5">${name}</text>`;
+  $('#pings').prepend(el); el.addEventListener('click', (e) => { e.preventDefault(); to(i + 1); }); return { el, at, top, w: name.length * CH, k: [9, 15, 21][i], beam: el.querySelector('.beam'), rings: [...el.querySelectorAll('ellipse')], dot: [...el.querySelectorAll('.dot,.nm,rect')] };
 });
+// Clicking the letters opens their About. A click that only closes the contact menu doesn't count
+{ let menu = false; addEventListener('pointerdown', () => { menu = !!$('.fan:popover-open'); }, true);
+  addEventListener('click', (e) => { if (menu || dragged || flight || key > .5 || busy() || e.target.closest('a,button,dialog')) return; ray.setFromCamera({ x: e.clientX / W * 2 - 1, y: 1 - e.clientY / H * 2 }, cam); if (ray.ray.intersectsBox(LETTERS)) $('[data-about=drndt]').click(); }); }
 const to = (i) => fly(Math.floor(station / 4) * 4 + i);
 function pings(now) {
   for (const p of PING) {
@@ -435,19 +438,22 @@ const pick = (e) => { over = !!e.target.closest?.('a,button,dialog'); if (over) 
 addEventListener('pointermove', pick); addEventListener('pointerdown', pick);
 let pointed = false, over = false; addEventListener('pointermove', () => { pointed = true; }, { once: true }); addEventListener('pointerdown', () => { pointed = true; }, { once: true });
 function track() {
-  hit = null; if (!pointed || over || dive > 0 || key > 2.2 && key < 26.5 || Math.abs(vel) > .02) { box.classList.remove('on'); $('#pings').classList.remove('dim'); return; }
+  hit = null; if (!pointed || over || dragged && grab || dive > 0 || key > 2.2 && key < 26.5 || Math.abs(vel) > .02) { box.classList.remove('on'); root.classList.remove('point'); $('#pings').classList.remove('dim'); return; }
   ray.setFromCamera({ x: mx, y: my }, cam); let best = 1e9; const at = V3();
   for (const o of names) if (ray.ray.intersectBox(o.b, at)) { const d = at.distanceTo(ray.ray.origin); if (d < best) { best = d; hit = o; } }
-  box.classList.toggle('on', !!hit); $('#pings').classList.toggle('dim', !!hit); if (!hit) return;
+  box.classList.toggle('on', !!hit); root.classList.toggle('point', hit?.b === LETTERS); $('#pings').classList.toggle('dim', !!hit); if (!hit) return;
   let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < 8; i++) { const p = V3(i & 1 ? hit.b.max.x : hit.b.min.x, i & 2 ? hit.b.max.y : hit.b.min.y, i & 4 ? hit.b.max.z : hit.b.min.z).project(cam), x = (p.x + 1) / 2 * W, y = (1 - p.y) / 2 * H; a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, y); d = Math.max(d, y); }
   a -= 7; b -= 7; c += 7; d += 7; const k = Math.min(16, (c - a) / 3, (d - b) / 3);
   $('#bk').setAttribute('d', `M${a} ${b + k}V${b}H${a + k}M${c - k} ${b}H${c}V${b + k}M${c} ${d - k}V${d}H${c - k}M${a + k} ${d}H${a}V${d - k}`);
-  if (box.dataset.n !== hit.n) { box.dataset.n = hit.n; const w = write(hit.h ? `${hit.n} ${hit.h} m` : hit.n, 14); $('#bl').setAttribute('d', w.d); $('#bs').setAttribute('d', w.d); box.dataset.w = w.w; }
+  if (box.dataset.n !== hit.n) { box.dataset.n = hit.n; const label = hit.h ? `${hit.n} ${hit.h} m` : hit.n; $('#bl').textContent = label; box.dataset.w = label.length * CH; }
   const w = +box.dataset.w, mid = (b + d) / 2 - 9, spots = [[a, b - 27], [a, d + 11], [c + 13, mid], [a - w - 13, mid], [c + 13, d - 18], [a - w - 13, d - 18], [a, d + 40]].map(([x, y]) => [clamp(x, 12, W - w - 12), clamp(y, 12, H - 30)]);
   const free = ([x, y]) => PING.every(({ tag: g }) => !g || x > g[2] || x + w < g[0] || y - 5 > g[3] || y + 23 < g[1]), [x, y] = spots.find(free) || spots[1];
-  for (const e of [$('#bl'), $('#bs')]) e.setAttribute('transform', `translate(${x} ${y})`);
+  $('#bl').setAttribute('transform', `translate(${x} ${y + 14})`);
   $('#bb').setAttribute('d', `M${x - 9} ${y - 7}h${w + 14}v31h${-w - 14}z`);
 }
+
+/* ---- the floating contact button steps back once an About shows its own list of links ---- */
+document.querySelectorAll('dialog .ways').forEach((list) => new IntersectionObserver(([e]) => root.classList.toggle('listed', e.isIntersecting && e.intersectionRatio > .98), { root: list.closest('.read,.swim'), rootMargin: list.closest('.deep') ? '0px 0px -84px' : '0px', threshold: [0, .98, 1] }).observe(list));
 
 /* ---- about: the full story of each project, on its own sheet ---- */
 document.querySelectorAll('[data-about]').forEach((b) => b.addEventListener('click', () => { const d = $(`#about-${b.dataset.about}`); d.showModal(); const text = d.querySelector('.read,.swim'); text.focus({ preventScroll: true }); text.scrollTop = 0;   /* Safari focuses the first link instead, down at the end */ root.classList.add('reading'); if (d.matches('.deep')) { deep = dirty = true; deepScroll = tugged = 0; rise(); root.classList.add('diving'); } }));
@@ -457,7 +463,7 @@ const shut = (d) => {
   d.classList.add('out'); const el = d.matches('.deep') ? d.querySelector('.swim') : d; Promise.allSettled(el.getAnimations().map((a) => a.finished)).then(() => d.classList.contains('out') && d.close());
 };
 document.querySelectorAll('dialog').forEach((d) => {
-  d.addEventListener('close', () => { d.classList.remove('out'); root.classList.remove('reading', 'diving'); if (d.matches('.deep')) { deep = false; tugged = 0; d.querySelector('.swim').style.transform = ''; dirty = true; } });
+  d.addEventListener('close', () => { d.classList.remove('out'); root.classList.remove('reading', 'diving', 'listed'); if (d.matches('.deep')) { deep = false; tugged = 0; d.querySelector('.swim').style.transform = ''; dirty = true; } });
   d.addEventListener('cancel', (e) => { e.preventDefault(); shut(d); }); d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('.shut')) shut(d); });
 });
 
@@ -484,11 +490,11 @@ document.querySelectorAll('dialog').forEach((d) => {
 
 const root = document.documentElement, hint = $('#hint');
 function step(now) {
-  if (paused) idle += now - last; const dt = Math.min((now - last) / 1000, .05); last = now;
+  if (paused) idle += now - last; const dt = clamp((now - last) / 1000, 0, .05); last = now;
   const before = prog; prog = travel(dt); const was = dive; dive = still ? +deep : clamp(dive + (deep ? dt / 3 : -dt / 1.9)); const dove = dive !== was;
   vel = lerp(vel, dt ? (prog - before) / dt : 0, .3); if (Math.abs(vel) < .0005) vel = 0;
   const ax = still || paused ? sx : mx, ay = still || paused ? sy : my, k = 1 - Math.exp(-dt * 3); const px = sx, py = sy; sx = lerp(sx, ax, k); sy = lerp(sy, ay, k); if (Math.abs(sx - ax) < .002) sx = ax; if (Math.abs(sy - ay) < .002) sy = ay;
-  const moved = prog !== before || px !== sx || py !== sy || dirty || dove; if (moved) { looks = 0; dirty = false; }
+  const hung = swing.x + swing.y * 7; spring(dt); const moved = hung !== swing.x + swing.y * 7 || prog !== before || px !== sx || py !== sy || dirty || dove; if (moved) { looks = 0; dirty = false; }
   const s = at(), stop = STOPS.findIndex((x, i) => i && s > x - .03 && s < x + .036); root.classList.toggle('fly', s > .016 && s < .984); hint.style.setProperty('--pull', Math.abs(pull) / NEED);
   const next = flight ? -1 : ((station % 4) + 4) % 4; if (hint.dataset.next != next) hint.dataset.next = next; ['b', 'v', 's'].forEach((c, i) => root.classList.toggle(`at-${c}`, stop === i + 1));
   if (!Q.has('manual')) {
@@ -499,7 +505,7 @@ function step(now) {
   const fresh = looks < most(); if (fresh) look();
   fx(dt); const boot = show(now, fresh); track(); pings(now); return boot;
 }
-window.sensor = { SFACE, tick(dt) { return prog = travel(dt); }, set dive(v) { deep = !!v; dive = v; dirty = true; }, get dive() { return dive; }, path: (k) => eyeP.getPoint(k / HOME).toArray(), RING, RR, common, cam, set clock(v) { clock = v; }, go(p) { force = prog = p; dirty = true; }, get station() { return station; }, get pull() { return pull; }, get flying() { return !!flight; }, step, looks: () => looks, get prog() { return prog; } };
+window.sensor = { SFACE, swing, tick(dt) { return prog = travel(dt); }, set dive(v) { deep = !!v; dive = v; dirty = true; }, get dive() { return dive; }, path: (k) => eyeP.getPoint(k / HOME).toArray(), RING, RR, common, cam, set clock(v) { clock = v; }, go(p) { force = prog = p; dirty = true; }, get station() { return station; }, get pull() { return pull; }, get flying() { return !!flight; }, step, looks: () => looks, get prog() { return prog; } };
 // Everything is drawn once, small and unseen, before the first frame: shaders compile and the city goes to the GPU here, not halfway through a flight
 const warm = async () => {
   const v = $('#v'), all = [], next = () => new Promise((ok) => { requestAnimationFrame(ok); setTimeout(ok, 200); }); v.style.opacity = 0; res = .15; size();
