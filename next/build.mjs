@@ -37,6 +37,7 @@ sub('href="style.css"', 'href="/launch/style.css"');
 sub('src="app.js"', 'src="/launch/app.js"');
 sub('src="flat.js"', 'src="/launch/flat.js"');
 sub('href="flat.css"', 'href="/launch/flat.css"');
+html = html.replace(/<body[^>]*>/, '$&<!--email_off-->').replace('</body>', '<!--/email_off--></body>');   // stops Cloudflare scrambling the email address
 writeFileSync(root('index.html'), html);
 
 writeFileSync(root('404.html'), `<!DOCTYPE html>
