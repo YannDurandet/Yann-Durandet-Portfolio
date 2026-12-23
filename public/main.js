@@ -37,9 +37,12 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const pad = (n, l = 2) => String(n).padStart(l, '0');
 
 // ── time (?t=ISO overrides "now", QA only) ──
+// ?zero=10 rehearses the switch: the countdown starts 10 s before zero (only branch previews and localhost then open the 3D site, see _worker.js)
 const T0 = Date.now();
-const override = Date.parse(q.get('t') || '');
-const now = () => (Number.isNaN(override) ? Date.now() : override + (Date.now() - T0));
+const rehearse = q.has('zero');
+const override = rehearse ? Date.parse(CONFIG.countdownEnd) - (+q.get('zero') || 10) * 1e3 : Date.parse(q.get('t') || '');
+let skew = 0;   // server clock minus this device's clock, so every open page reaches zero together
+const now = () => (Number.isNaN(override) ? Date.now() + skew : override + (Date.now() - T0));
 
 const D = Date.parse(CONFIG.departureDay), TS = Date.parse(CONFIG.transitStart), AR = Date.parse(CONFIG.arrival);
 const AW = CONFIG.arrivedWindowHours * 36e5;
@@ -288,6 +291,31 @@ if (q.has('pick')) {
   });
 }
 
+// ── zero: the 3D portfolio takes over (public/_worker.js decides when) ──
+async function clock() {
+  const sent = Date.now(), res = await fetch(rehearse ? '/clock?launch' : '/clock', { cache: 'no-store' });
+  const c = await res.json(), back = Date.now();
+  return { live: c.live, left: c.left, skew: c.now - (sent + back) / 2 };
+}
+let opening = false;
+async function open3d() {
+  if (opening) return;
+  opening = true;
+  for (;;) {
+    let wait = 2e3;   // offline or a server hiccup: ask again soon
+    try { const c = await clock(); if (c.live) break; wait = clamp(c.left, 200, 3e4); } catch { /* same */ }   // this device was early: wait for the server's zero
+    await new Promise((ok) => setTimeout(ok, wait));
+  }
+  // fetch the heavy files first, so the countdown stays on screen until the new site is ready to draw
+  const files = ['app.js', 'style.css', 'poster.jpg', 'text.woff2'].map((f) => fetch('/launch/' + f).then((r) => r.arrayBuffer()));
+  await Promise.race([Promise.allSettled(files), new Promise((ok) => setTimeout(ok, 8e3))]);
+  document.documentElement.style.background = '#000';
+  if (!reduce) await document.body.animate({ opacity: [1, 0] }, { duration: 450, fill: 'forwards' }).finished;
+  if (rehearse) location.replace('/?launch'); else location.reload();
+}
+if (Number.isNaN(override)) clock().then((c) => { if (Math.abs(c.skew) > 500) skew = c.skew; }).catch(() => {});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && now() >= CD1) open3d(); });   // background tabs run their timers late
+
 // ── go ──
 if (q.has('slots')) document.body.classList.add('show-slots');
 playlist();
@@ -297,6 +325,7 @@ if (reduce || navigator.connection?.saveData) document.querySelectorAll('.doodle
 (function loop() {
   tick();
   const left = CD1 - now();
+  if (left <= 0) open3d();
   setTimeout(loop, left > 0 ? ((left - 1) % 1000) + 1 : 1000);
 })();
 if (!reduce && el('ribbon')) { boot(); streamLog(); glitch(); }

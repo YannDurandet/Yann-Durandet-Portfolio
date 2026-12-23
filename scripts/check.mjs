@@ -20,7 +20,7 @@ let fails = 0;
 const ok = (c, msg) => { if (!c) { fails++; console.log('  ✗ ' + msg); } else console.log('  ✓ ' + msg); };
 
 // static: exactly one <a> per html file in public/
-const walk = (d) => readdirSync(d).flatMap((f) => { const p = d + '/' + f; return statSync(p).isDirectory() ? walk(p) : [p]; });
+const walk = (d) => d.endsWith('/launch') ? [] :  readdirSync(d).flatMap((f) => { const p = d + '/' + f; return statSync(p).isDirectory() ? walk(p) : [p]; });
 if (!remote) {
   console.log('static');
   for (const f of walk(new URL('../public', import.meta.url).pathname).filter((f) => f.endsWith('.html')))

@@ -1,0 +1,7 @@
+{
+  "name": "drndt-next",
+  "private": true,
+  "type": "module",
+  "description": "Source of the 3D portfolio. Builds into public/launch/.",
+  "dependencies": { "esbuild": "^0.28.2", "three": "0.188.0" }
+}

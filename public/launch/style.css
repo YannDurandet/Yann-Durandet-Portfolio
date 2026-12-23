@@ -1,0 +1,82 @@
+*{box-sizing:border-box}html{background:#000;color:#fff;color-scheme:dark}
+body{margin:0;height:100dvh;overflow:hidden;overscroll-behavior:none;touch-action:none;overflow-x:clip;font:14px/1.4 system-ui,sans-serif}
+#v{background:#000 url(poster.jpg) center/cover}#v,#o,#pings{position:fixed;inset:0;width:100%;height:100%;display:block}#o,#pings{pointer-events:none}
+h1,h2,p{margin:0;font-weight:400}a{color:inherit;text-decoration:none}
+section,#c,#osm{position:fixed;z-index:2}
+section{left:32px;bottom:30px;display:grid;gap:9px;transition:opacity .15s}
+#c{right:32px;bottom:30px}#b a{display:block;padding:14px 0;margin:-14px 0}
+.chip{display:inline-block;border:0;cursor:pointer;padding:15px 34px 13px 22px;background:var(--chip,#fff);color:var(--on,#000);clip-path:polygon(0 0,calc(100% - 22px) 0,100% 100%,0 100%);margin:0;font:inherit}#c .chip{margin-bottom:-13px}section .chip{margin:14px 0 -13px}.at-b{--on:rgb(21,85,241)}.at-s{--on:rgb(120,40,8)}.at-v{--chip:rgb(3,29,47);--on:rgb(231,226,205)}.at-v #v2,.at-v #osm{color:rgb(3,29,47)}
+#b,#v2,#s{opacity:0;visibility:hidden}.at-b #b,.at-v #v2,.at-s #s{opacity:1;visibility:visible}.fly #a{opacity:0;visibility:hidden}
+.t{display:block}.t svg{display:block;overflow:visible}.t path{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+a.t path.u{stroke-dasharray:1;stroke-dashoffset:0;transition:stroke-dashoffset .25s}a.t:hover path.u{stroke-dashoffset:1}
+a:focus-visible{outline:2px solid #fff;outline-offset:8px}
+#osm{right:32px;top:26px;font-size:11px;opacity:.38}#osm a{padding:4px 0}
+#o path{fill:none;stroke:#fff;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}#o #bs{stroke:#000;stroke-width:7}#box{opacity:0;transition:opacity .12s}#box.on{opacity:1}
+@media(max-width:700px){section{left:20px;bottom:92px}#c{right:auto;left:20px;bottom:32px}#osm{right:20px;top:16px}}
+
+#pings a{pointer-events:auto;cursor:pointer}#pings path,#pings ellipse{fill:none;stroke:currentColor;stroke-width:1.5}#pings .dot{fill:currentColor}#pings .nm{stroke-linecap:round;stroke-linejoin:round}#pings .s{stroke:#000;stroke-width:6}#pings .rings{pointer-events:none}#pings a:hover .beam{stroke-width:3}
+#hint{position:fixed;z-index:2;left:50%;bottom:26px;translate:-50% 0;display:grid;justify-items:center;gap:10px;transition:opacity .2s;pointer-events:none}#hint>svg{overflow:visible}#hint>svg path{fill:none;stroke:#fff;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+@media(prefers-reduced-motion:no-preference){#hint>svg{animation:fall 1.8s cubic-bezier(.7,0,.2,1) infinite}@keyframes fall{0%{clip-path:inset(0 -4px 100%)}45%,60%{clip-path:inset(0 -4px 0)}100%{clip-path:inset(100% -4px 0)}}}
+@media(max-width:700px){#hint{left:auto;right:20px;translate:0 0;bottom:30px}#hint .t{display:none!important}}
+
+@font-face{font-family:Text;src:url(text.woff2) format('woff2');font-weight:100 900;font-display:swap}
+.reading{overflow:hidden}
+.sheet{--bg:#fff;--ink:rgb(21,85,241);position:fixed;inset:0 auto 0 0;margin:0;padding:0;border:0;width:min(860px,100vw);height:100dvh;max-width:none;max-height:none;background:var(--bg);color:var(--ink);clip-path:polygon(0 0,100% 0,calc(100% - 130px) 100%,0 100%);--chip:var(--ink);--on:var(--bg)}
+#about-vantage{--bg:rgb(3,29,47);--ink:rgb(236,231,212)}#about-sofia{--bg:rgb(38,58,68);--ink:rgb(238,244,243);background:radial-gradient(90% 60% at 88% 0,rgb(28,70,92),transparent),radial-gradient(80% 55% at 0 42%,rgb(86,113,118),transparent),radial-gradient(90% 60% at 60% 100%,rgb(40,41,42),transparent),rgb(50,74,84)}
+.sheet::backdrop{background:none}
+.read{height:100%;width:calc(100% - 130px);overflow-y:auto;overscroll-behavior:contain;padding:0 40px 72px 48px;font:400 18px/1.6 Text,system-ui,sans-serif;scrollbar-width:none}
+.read .t path{stroke-width:2}.read h2 .t path,.read h2 path{stroke-width:2.6}
+.read h2{margin:26px 0 26px}.read h3{margin:58px 0 16px}.read p{margin:0 0 16px;max-width:60ch;text-wrap:pretty}
+.read .lead{font-size:25px;line-height:1.35;font-weight:500;max-width:26em;text-wrap:balance}
+.read dl{margin:0 0 20px;max-width:60ch}.read dt{font-weight:700}.read dd{margin:0 0 16px}
+.read .facts{display:flex;flex-wrap:wrap;gap:4px 34px;margin-top:26px;font-size:15px}.facts dt{font-weight:400}.facts dd{font-weight:700;margin:0 0 10px}
+.read blockquote{margin:52px 0;font-size:25px;line-height:1.35;font-weight:500;max-width:26em;text-wrap:balance}
+.read .end{margin-top:64px;font-size:25px;font-weight:500}.bar{position:sticky;top:0;z-index:1;background:var(--bg);padding:32px 0 14px}
+.read a.t{display:inline-block;padding:8px 0}
+
+@media(prefers-reduced-motion:no-preference){.sheet[open]{animation:cut .42s cubic-bezier(.2,.8,.1,1)}@keyframes cut{from{clip-path:polygon(0 0,0 0,-130px 100%,0 100%)}}}
+@media(max-width:760px){.sheet{clip-path:polygon(0 0,100% 0,calc(100% - 26px) 100%,0 100%)}.read{width:100%;padding:0 44px 60px 20px;font-size:17px}.read .lead,.read blockquote,.read .end{font-size:22px}@keyframes cut{from{clip-path:polygon(0 0,0 0,-26px 100%,0 100%)}}}
+#hint{opacity:0;grid-template:auto auto/auto}#hint .t{display:none}
+#hint:is([data-next="0"],[data-next="1"],[data-next="2"],[data-next="3"]){opacity:1}
+#hint[data-next="0"] [data-for="0"],#hint[data-next="1"] [data-for="1"],#hint[data-next="2"] [data-for="2"],#hint[data-next="3"] [data-for="3"]{display:block}
+.at-v #hint{color:rgb(3,29,47)}#hint>svg path{stroke:currentColor}#hint>svg{transform-origin:top;scale:1 calc(1 + var(--pull,0)*.5)}
+.sheet{touch-action:auto}
+#o #bb{fill:#000;stroke:none}#o #bs{display:none}#pings a{transition:opacity .12s}#pings.dim a{opacity:.35}
+
+.deep{position:fixed;inset:0;margin:0;padding:0;border:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:none;color:#fff;--chip:#fff;--on:#000}.deep::backdrop{background:none}
+.diving :is(#a,#hint,#c,#osm){visibility:hidden}
+.swim{height:100%;overflow-y:auto;overscroll-behavior:contain;touch-action:auto;scrollbar-width:none;padding:calc(var(--logo,300px) + 5vh) 8vw 26vh;will-change:transform,opacity;font:400 19px/1.6 Text,system-ui,sans-serif}
+.swim h2{margin:0 0 max(9vh,70px)}.swim h2 .t path,.swim h2 path{stroke-width:3}.swim h3{margin:0 0 12px}.swim h3 path{stroke-width:2}.swim p{margin:0 0 20px;max-width:34em;text-wrap:pretty}.swim h3+p{margin-bottom:38px}
+.swim .lead{font-size:28px;line-height:1.32;font-weight:500;max-width:22em;text-wrap:balance;margin-bottom:28px}
+.cols{display:grid;grid-template-columns:1.25fr 1fr;gap:0 8vw;margin-bottom:9vh}.ways{list-style:none;margin:36px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 34px}.ways a.t{display:block;padding:12px 0}
+.deep .shut,.deep .call{position:fixed;bottom:17px}.deep .shut{left:32px}.deep .call{right:32px}
+@media(max-width:760px){.cols{display:block}.swim{font-size:17px;padding-inline:20px}.swim .lead{font-size:23px}.cols>div+div{margin-top:46px}.deep .shut{left:20px}.deep .call{right:20px}}
+#hint{gap:7px}#hint path{stroke-width:1.1}#hint .t path{stroke-width:1}
+/* Sofia's sheet is a gradient, so the text fades out under the button instead of sliding under a flat bar */
+#about-sofia .bar{background:none}#about-sofia .read{--x:48px;mask:linear-gradient(#000,#000) var(--x) 32px/103px 48px no-repeat,linear-gradient(to top right,#000 50%,transparent 50%) calc(var(--x) + 101px) 32px/23px 48px no-repeat,linear-gradient(transparent 82px,#000 108px)}@media(max-width:760px){#about-sofia .read{--x:20px}}
+/* Contact me is cut on its left, parallel to the cut in Close and About, so the two would slot together */
+.deep .call{clip-path:polygon(0 0,100% 0,100% 100%,22px 100%);padding:15px 22px 13px 34px}@media(min-width:701px){#c .chip{clip-path:polygon(0 0,100% 0,100% 100%,22px 100%);padding:15px 22px 13px 34px}}
+/* hover and focus: the same shape again, 2px in from every edge, slant included */
+.chip{position:relative;isolation:isolate;--cut:polygon(2px 2px,calc(100% - 23.3px) 2px,calc(100% - 3.1px) calc(100% - 2px),2px calc(100% - 2px))}.chip::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--on,#000);clip-path:var(--cut);opacity:0}
+.chip:is(:hover,:focus-visible){color:var(--chip,#fff);outline:none}.chip:is(:hover,:focus-visible)::before{opacity:1}
+.deep>.chip{position:fixed}.deep .call{--cut:polygon(3.1px 2px,calc(100% - 2px) 2px,calc(100% - 2px) calc(100% - 2px),23.3px calc(100% - 2px))}@media(min-width:701px){#c .chip{--cut:polygon(3.1px 2px,calc(100% - 2px) 2px,calc(100% - 2px) calc(100% - 2px),23.3px calc(100% - 2px))}}
+/* leaving */
+.out{pointer-events:none}
+@media(prefers-reduced-motion:no-preference){.sheet.out[open]{animation:uncut .36s both cubic-bezier(.4,0,.8,.5)}@keyframes uncut{to{clip-path:polygon(0 0,0 0,-130px 100%,0 100%)}}.deep.out .swim{animation:sink .3s both cubic-bezier(.3,0,.8,.6)}@keyframes sink{to{opacity:0}}
+}
+/* small screens: the floating button goes, every About ends with one instead */
+@media(max-width:1000px){.reading #c{visibility:hidden}}
+@media(max-width:760px),(max-height:520px){#c,.deep .call{display:none}section{bottom:32px}}
+
+/* Contact me fans out into the ways to reach me: each row carries the slant of the button one step further */
+.fan{--h:48.25px;--w:197.4px;--gap:3px;position:fixed;inset:auto 32px calc(17px + var(--h) + var(--gap)) auto;margin:0;padding:0;border:0;background:none;overflow:visible;color:inherit}
+.fan:popover-open{display:grid;gap:var(--gap);justify-items:end}
+.fan .chip,#c .fan .chip{margin:0;height:var(--h);width:calc(var(--w) + var(--n)*22px*(1 + 3/48.25));white-space:nowrap;padding:15px 22px 13px 34px;clip-path:polygon(0 0,100% 0,100% 100%,22px 100%);--cut:polygon(3.1px 2px,calc(100% - 2px) 2px,calc(100% - 2px) calc(100% - 2px),23.3px calc(100% - 2px))}
+@media(prefers-reduced-motion:no-preference){.fan:popover-open .chip{animation:deal .24s calc((var(--n) - 1)*45ms) both cubic-bezier(.2,.8,.1,1)}@keyframes deal{from{clip-path:polygon(100% 0,100% 0,100% 100%,100% 100%)}}}
+@media(max-width:760px),(max-height:520px){.fan:popover-open{display:none}}
+#c .fan{bottom:calc(21.6px + var(--h) + var(--gap))}
+.read:focus,.swim:focus{outline:none}
+/* stop the traffic, the beacon and the ripples */
+#hold{border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:14px 18px;margin:-14px 0}#hold:focus-visible{outline:1px solid;outline-offset:-8px}#hold[hidden]{display:none}.paused #hint>svg{animation-play-state:paused}#osm:hover{opacity:.8}
+/* the fade at the foot stays put while the words move under it: a mask that moves is redrawn every frame */
+.veil{position:absolute;inset:0;overflow:hidden;mask-image:linear-gradient(#000 calc(100% - 112px),transparent calc(100% - 72px))}body{background:#000 url(poster.jpg) center/cover}
