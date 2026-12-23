@@ -1,0 +1,23 @@
+# DRNDT Studio
+
+> The studio of Yann Durandet, a brand and web designer based in Auckland, New Zealand. Brand identity, web design and UX design, for clients in New Zealand and worldwide.
+
+## Work
+
+- [Department of Racing Drivers](https://durandet.studio/dord): How DORD, the Department of Racing Drivers, got its brand, website and live race calendar. A motorsport media platform designed by Yann Durandet in Auckland.
+- [Vantage Automobiles](https://durandet.studio/vantage): Logo, colour palette, type and brand guidelines for Vantage, an independent automotive consultancy that started with no visual identity at all.
+- [Sofia by SGS](https://durandet.studio/sofia): A two-year UX and UI redesign of the SGS oil condition monitoring platform, used by 97,000 people across 40+ countries. One designer, every screen.
+
+## Services
+
+- [Brand identity](https://durandet.studio/brand-identity): Logo, colour, type and brand guidelines designed in Auckland by Yann Durandet. One designer from first call to final files, across New Zealand and worldwide.
+- [Web design](https://durandet.studio/web-design): Websites designed and built in Auckland by Yann Durandet: distinctive, fast on a phone and easy to find on Google. For businesses in New Zealand and beyond.
+- [UX design](https://durandet.studio/ux-design): UX audits, information architecture, design systems and interface design by Yann Durandet in Auckland. Sole designer behind a platform used by 97,000 people.
+
+## Contact
+
+- [X (Twitter)](https://x.com/YannDurandet)
+- [Instagram](https://instagram.com/durandet.studio)
+- [LinkedIn](https://www.linkedin.com/in/yann-durandet-web-designer/)
+- [Email](mailto:durandet.yann.pro@gmail.com)
+- [Blog](https://yanndurandet.me/blog/)
