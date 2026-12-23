@@ -112,7 +112,7 @@ const mat = new THREE.ShaderMaterial({
       N = normalize(N + glass * detail * (vec3(hash(vec3(cell, 3.)), hash(vec3(cell, 5.)), hash(vec3(cell, 8.))) - .5) * .09);
     }
     if (vid > 1.5 && vid < 2.5) { float a0 = length(w.xz - vec2(-900., 2600.)); alb = .17 + .05 * line(a0 / 9., .04) + .035 * line(a0 / .9, .12); }
-    if (vid > 2.1 && vid < 2.4) { float t = w.y / 10., e = max(fwidth(t), 1e-4); alb = .24 + .5 * smoothstep(.0005, .003, e) * (1. - smoothstep(0., 1.3 * e, abs(fract(t - .5) - .5))) * clamp(1.3 - e * 2.5, 0., 1.); }   // hills carry contour lines, one every 10 m
+    if (vid > 2.1 && vid < 2.4) { float t = w.y / 10., e = max(fwidth(t), 1e-4); alb = .36 + .5 * smoothstep(.0005, .003, e) * (1. - smoothstep(0., 1.3 * e, abs(fract(t - .5) - .5))) * clamp(1.3 - e * 2.5, 0., 1.); }   // hills carry contour lines, one every 10 m
     if (vid < 1.5 && N.y > .9) alb = (.34 + .42 * fract(vid * 53.)) * (1. - .25 * line(w.x / 2.4, .06));
     if (vid > 2.5) alb = vid < 3.5 && N.y < .5 ? .62 : .95; if (vid > 7.9 && vid < 9.) skytower(vid, w - vec3(${TOWER.toArray().map((v) => v.toFixed(1)).join(', ')}), alb, rough);
     float nl = max(dot(N, key), 0.), nh = max(dot(N, normalize(key + V)), 0.), a2 = rough * rough; a2 *= a2;
@@ -243,7 +243,8 @@ addEventListener('resize', size); size();
 /* ---- checkpoints: each stop pulls you in. A nudge only leans the camera and it springs back; a real push breaks free and flies the whole leg ---- */
 const NEED = 340, LEAN = .012, stopAt = (n) => Math.floor(n / 4) + STOPS[((n % 4) + 4) % 4];
 let station = 0, flight = null, pull = 0, lean = 0, held = false, force = null, quiet = 0, calm = true, trail = 0, settle = 0;
-const glide = (x) => { const a = x ** 1.9, b = (1 - x) ** 2.5; return a / (a + b); };
+const glide = (x, tour) => { const a = x ** (tour ? 1.45 : 1.9), b = (1 - x) ** (tour ? 1.6 : 2.5);   // the harbour tour doesn't rush its middle, where Devonport is
+  return a / (a + b); };
 const top = () => station % 4 === 0;                                  // the loop only runs forwards: Sofia leads on to DRNDT, but DRNDT is the top of the page
 function fly(n) {
   if (flight || n === station || top() && n < station) return; const legs = Math.abs(n - station); document.querySelector('.fan:popover-open')?.hidePopover();
@@ -282,7 +283,7 @@ addEventListener('keydown', (e) => {
 });
 function travel(dt) {
   if (force !== null) return force;
-  if (flight) { flight.t = still ? 1 : Math.min(1, flight.t + dt / flight.d); const p = lerp(flight.from, flight.to, glide(flight.t)); if (flight.t < 1) return p; station = flight.n; flight = null; lean = 0; return stopAt(station); }
+  if (flight) { flight.t = still ? 1 : Math.min(1, flight.t + dt / flight.d); const p = lerp(flight.from, flight.to, glide(flight.t, flight.n % 4 === 0 && flight.d === 6)); if (flight.t < 1) return p; station = flight.n; flight = null; lean = 0; return stopAt(station); }
   if (!held && performance.now() - quiet > 90) pull *= Math.exp(-dt * 5); if (Math.abs(pull) < 1) pull = 0;
   lean = still ? 0 : lerp(lean, LEAN * Math.sin(pull / NEED * 1.45), 1 - Math.exp(-dt * 9)); if (Math.abs(lean) < 2e-5 && !pull) lean = 0;
   return stopAt(station) + lean;
@@ -403,7 +404,7 @@ function show(now, fresh) {
   // the front plane of the Sofia mark as the camera sees it, so its gradient sticks to the metal
   const m = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, fz = SGATE.z + SFACE, col = (x, y, z, w) => [0, 1, 3].map((i) => m[i] * x + m[i + 4] * y + m[i + 8] * z + m[i + 12] * w), [X, Y, O] = [col(1, 0, 0, 0), col(0, 1, 0, 0), col(SGATE.x, SGATE.y, fz, 1)];
   out.uniforms.face.value.set(X[0], Y[0], O[0], X[1], Y[1], O[1], X[2], Y[2], O[2]).invert();
-  const o = out.uniforms; o.gain.value = lerp(2.1, 1.35, clamp(Math.min(key / 6, (HOME - key) / 3))); o.a.value = sum[0].texture; o.raw.value = rtA.texture; o.n.value = looks; o.mixn.value = 1; o.speed.value = clamp(Math.abs(vel) * 1.3, 0, .16); o.vp.value.set(p.x * .5 + .5, p.y * .5 + .5); o.boot.value = boot;
+  const o = out.uniforms; o.gain.value = lerp(2.1, 1.35, clamp(Math.min(key / 6, (HOME - key) / 3))); o.a.value = sum[0].texture; o.raw.value = rtA.texture; o.n.value = looks; o.mixn.value = 1; o.speed.value = clamp(Math.abs(vel) * 1.3, 0, .16) * (1 - .9 * clamp(Math.min((key - 22.4) * 1.5, (25.9 - key) * 1.5)));   // Devonport and Rangitoto stay sharp o.vp.value.set(p.x * .5 + .5, p.y * .5 + .5); o.boot.value = boot;
   o.pa.value = o.pb.value = 0; o.flip.value = 1; let was = 0; for (const [a, b, c] of WIPES) if (at() > a) { o.pa.value = was; o.pb.value = was = c; o.flip.value = still ? 1 : clamp((at() - a) / (b - a)); }
   if (fresh) { const b = blur.uniforms; b.a.value = sum[0].texture; b.n.value = looks; b.k.value = 1; b.d.value.set(1.6 / glow[0].width, 0); draw(blur, glow[0]); b.d.value.set(0, 1.6 / glow[1].height); draw(blur, glow[1]); if (looks > 1 && looks < 14) { /* the first few sky samples are too uneven to glow from: keep the halo of the moving shot */ } else {
     b.q.value = 1;   // round halo: a tight blur first so the thin hoop leaves no stripes, then the wide one
