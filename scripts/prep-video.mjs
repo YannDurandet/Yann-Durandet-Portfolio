@@ -1,5 +1,5 @@
 // Dev-only: rebuild the poster (public/video/poster.jpg) from the FIRST clip of CONFIG.videos, 1 s in. Needs ffmpeg.
-// The HTML's first <video src> must be that same clip (check.mjs verifies it).
+// The HTML's first <video src> must be that same clip.
 // New clips: make them fast-start for the web first:  ffmpeg -i in.mp4 -c copy -movflags +faststart public/video/NAME.mp4
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
