@@ -134,7 +134,7 @@ const mat = new THREE.ShaderMaterial({
 const sign = new THREE.Mesh(signGeo, mat), sofia = new THREE.Mesh(sofiaGeo, mat), parked = new THREE.Group(); collection().forEach((g, i) => { const m = new THREE.Mesh(g, mat); m.position.set(LOT[i].x, 2, LOT[i].z); m.rotation.y = -LOT[i].a; parked.add(m); }); const north = new THREE.Mesh(shoreGeo, mat); scene.add(north, parked, ...tiles.map((g) => new THREE.Mesh(g, mat)), sofia, sign);   // Sofia reads from the south, so it stays hidden until the camera is round there
 const flat = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
 const HF = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
-const rtR = new THREE.WebGLRenderTarget(4, 4, HF), rtA = new THREE.WebGLRenderTarget(4, 4, { ...HF, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }), rtF = new THREE.WebGLRenderTarget(4, 4, { ...HF, samples: 4 }), sum = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { ...HF, type: THREE.FloatType, depthBuffer: false })), glow = [0, 1, 2, 3].map(() => new THREE.WebGLRenderTarget(4, 4, { ...HF, depthBuffer: false }));
+const rtR = new THREE.WebGLRenderTarget(4, 4, HF), rtA = new THREE.WebGLRenderTarget(4, 4, { ...HF, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }), rtF = new THREE.WebGLRenderTarget(4, 4, { ...HF, samples: 4 }), sum = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { ...HF, type: THREE.FloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })), glow = [0, 1, 2, 3, 4].map(() => new THREE.WebGLRenderTarget(4, 4, { ...HF, depthBuffer: false }));
 const water = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
   uniforms: { r: { value: rtR.texture }, res: { value: new THREE.Vector2() }, seed: common.seed, eye: common.eye, sk: common.sk, mk: common.mk, hoop: common.hoop },
   vertexShader: `varying vec3 w; void main(){ w = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
@@ -154,9 +154,11 @@ scene.add(water);
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qs = new THREE.Scene(), qc = new THREE.Camera(); quad.frustumCulled = false; qs.add(quad);
 const pass = (u, f) => new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `precision highp float; varying vec2 u; ${f}` });
 const add = pass({ a: { value: null }, b: { value: null }, first: { value: 1 } }, 'uniform sampler2D a, b; uniform float first; void main(){ vec4 c = min(texture2D(a, u), 8.); gl_FragColor = c + (first > .5 ? vec4(0.) : texture2D(b, u)); }');
-const blur = pass({ a: { value: null }, d: { value: new THREE.Vector2() }, k: { value: 0 }, n: { value: 1 }, q: { value: 0 } }, 'uniform sampler2D a; uniform vec2 d; uniform float k, n, q; void main(){ float s = 0., t = 0.; for (int i = -20; i <= 20; i++){ float w = q > .5 ? exp(-float(i * i) * .0125) : exp(-abs(float(i)) * .16); float c = texture2D(a, u + d * float(i)).r / n; s += w * (k > .5 ? max(c - 1.05, 0.) : c); t += w; } gl_FragColor = vec4(s / t); }');
-const out = pass({ g3: { value: null }, halo: { value: 0 }, a: { value: null }, g: { value: null }, g2: { value: null }, gain: { value: 1.35 }, n: { value: 1 }, raw: { value: null }, mixn: { value: 1 }, boot: { value: 1 }, speed: { value: 0 }, vp: { value: new THREE.Vector2(.5, .5) }, flip: { value: 0 }, pa: { value: 0 }, pb: { value: 0 }, face: { value: new THREE.Matrix3() }, f: { value: rtF.texture }, res: { value: new THREE.Vector2() }, seed: common.seed },
-  `uniform sampler2D a, g, g2, g3, raw, f; uniform float halo, gain, n, mixn, boot, speed, flip, seed; uniform vec2 res, vp; uniform float pa, pb; uniform mat3 face;
+// what is bright enough to glow, taken once at a quarter of the size. Blurring the full picture directly cost 40 ms a frame on a MacBook
+const lit = pass({ a: { value: null }, n: { value: 1 }, px: { value: new THREE.Vector2() } }, 'uniform sampler2D a; uniform float n; uniform vec2 px; void main(){ float s = 0.; for (int i = 0; i < 16; i++) s += max(texture2D(a, u + (vec2(i % 4, i / 4) - 1.5) * px).r / n - 1.05, 0.); gl_FragColor = vec4(s / 16.); }');
+const blur = pass({ a: { value: null }, d: { value: new THREE.Vector2() }, q: { value: 0 } }, 'uniform sampler2D a; uniform vec2 d; uniform float q; void main(){ float s = 0., t = 0.; for (int i = -20; i <= 20; i++){ float w = q > .5 ? exp(-float(i * i) * .0125) : exp(-abs(float(i)) * .16); s += w * texture2D(a, u + d * float(i)).r; t += w; } gl_FragColor = vec4(s / t); }');
+const out = pass({ g3: { value: null }, halo: { value: 0 }, a: { value: null }, g: { value: null }, g2: { value: null }, gain: { value: 1.35 }, n: { value: 1 }, boot: { value: 1 }, speed: { value: 0 }, vp: { value: new THREE.Vector2(.5, .5) }, flip: { value: 0 }, pa: { value: 0 }, pb: { value: 0 }, face: { value: new THREE.Matrix3() }, f: { value: rtF.texture }, res: { value: new THREE.Vector2() }, seed: { value: 1 } },
+  `uniform sampler2D a, g, g2, g3, f; uniform float halo, gain, n, boot, speed, flip, seed; uniform vec2 res, vp; uniform float pa, pb; uniform mat3 face;
   float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   // the mesh gradient of the Sofia app icon: teal from the top right, pale sage on the left, charcoal underneath
   vec3 mesh(vec2 p){
@@ -174,10 +176,11 @@ const out = pass({ g3: { value: null }, halo: { value: 0 }, a: { value: null }, 
     if (id < 2.5) { vec3 k = vec3(.906, .886, .804), i = vec3(.012, .114, .184); return mix(mix(mix(k, mix(k, i, .52), smoothstep(0., .95, c)), i, word.x), mix(i, vec3(.965, .95, .89), c), word.z); }
     vec3 o = vec3(.945, .345, .125); vec3 b = c < .35 ? mix(o * .74, o, c / .35) : mix(o, vec3(1., .66, .38), (c - .35) / .65); vec3 m = icon(); return b * max(1. - word.x - word.y - word.z, 0.) + word.x * mix(b, vec3(1.), on) + m * (word.y * (.92 + .08 * on) + word.z * (.34 + .62 * smoothstep(.0, .9, c)));   // gear and ruler: the gradient runs down their sides too
   }
-  float read(vec2 p){ return mix(texture2D(raw, p).r, texture2D(a, p).r / n, mixn); }
+  float read(vec2 p){ return texture2D(a, p).r / n; }
   void main(){
     float c = 0.; vec2 dir = (u - vp) * speed; float j = h(gl_FragCoord.xy + seed);
     if (speed > .002) { for (int i = 0; i < 14; i++) c += read(u - dir * (float(i) + j) / 14.); c /= 14.; } else c = read(u);
+    c *= mix(1., -log(max(h(gl_FragCoord.xy + seed * vec2(7.31, 3.17)), 1e-3)), .3 * sqrt(1. - 1. / n));   // held shots average the speckle away: put back exactly what is missing, so the grain never comes and goes
     vec4 car = texture2D(f, u); c = c * (1. - car.a) + car.r;
     c += mix(texture2D(g, u).r * .5 + texture2D(g2, u).r * .5, texture2D(g3, u).r * 1.5, halo);
     c *= mix(1., mix(.4, 1., smoothstep(0., .34, u.y)), step(.5, pb));
@@ -237,7 +240,7 @@ const pose = () => {
   } cam.near = lerp(2, 900, dive ** 3); fxu.nf.value.x = cam.near; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
 };
 const most = () => (live < 1 ? 72 : 256);                            // a weaker GPU settles sooner, so the cars stay smooth
-let res = 1, live = 1, slow = 0;                                     // live = what this GPU can fly at
+let res = 1, live = 1, slow = 0, late = false;                                     // live = what this GPU can fly at
 const size = () => { const d = Math.min(devicePixelRatio, 2, Math.sqrt(4.6e6 / (innerWidth * innerHeight))) * res; W = innerWidth; H = innerHeight; R.setPixelRatio(d); R.setSize(W, H, false); const w = R.domElement.width, h = R.domElement.height; [rtA, rtF, ...sum].forEach((t) => t.setSize(w, h)); rtR.setSize(w >> 1, h >> 1); glow.forEach((t) => t.setSize(w >> 2, h >> 2)); cam.aspect = W / H; out.uniforms.res.value.set(w, h); water.material.uniforms.res.value.set(w, h); dirty = true; };
 addEventListener('resize', size); size();
 /* ---- checkpoints: each stop pulls you in. A nudge only leans the camera and it springs back; a real push breaks free and flies the whole leg ---- */
@@ -404,12 +407,18 @@ function show(now, fresh) {
   // the front plane of the Sofia mark as the camera sees it, so its gradient sticks to the metal
   const m = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, fz = SGATE.z + SFACE, col = (x, y, z, w) => [0, 1, 3].map((i) => m[i] * x + m[i + 4] * y + m[i + 8] * z + m[i + 12] * w), [X, Y, O] = [col(1, 0, 0, 0), col(0, 1, 0, 0), col(SGATE.x, SGATE.y, fz, 1)];
   out.uniforms.face.value.set(X[0], Y[0], O[0], X[1], Y[1], O[1], X[2], Y[2], O[2]).invert();
-  const o = out.uniforms; o.gain.value = lerp(2.1, 1.35, clamp(Math.min(key / 6, (HOME - key) / 3))); o.a.value = sum[0].texture; o.raw.value = rtA.texture; o.n.value = looks; o.mixn.value = 1; o.speed.value = clamp(Math.abs(vel) * 1.3, 0, .16) * (1 - .9 * clamp(Math.min((key - 22.4) * 1.5, (25.9 - key) * 1.5)));   // Devonport and Rangitoto stay sharp o.vp.value.set(p.x * .5 + .5, p.y * .5 + .5); o.boot.value = boot;
+  const o = out.uniforms; if (!still && !paused) o.seed.value = o.seed.value % 997 + 1; o.gain.value = lerp(2.1, 1.35, clamp(Math.min(key / 6, (HOME - key) / 3))); o.a.value = sum[0].texture; o.n.value = looks; o.speed.value = clamp(Math.abs(vel) * 1.3, 0, .16) * (1 - .9 * clamp(Math.min((key - 22.4) * 1.5, (25.9 - key) * 1.5)));   // Devonport and Rangitoto stay sharp
+  o.vp.value.set(p.x * .5 + .5, p.y * .5 + .5); o.boot.value = boot;
   o.pa.value = o.pb.value = 0; o.flip.value = 1; let was = 0; for (const [a, b, c] of WIPES) if (at() > a) { o.pa.value = was; o.pb.value = was = c; o.flip.value = still ? 1 : clamp((at() - a) / (b - a)); }
-  if (fresh) { const b = blur.uniforms; b.a.value = sum[0].texture; b.n.value = looks; b.k.value = 1; b.d.value.set(1.6 / glow[0].width, 0); draw(blur, glow[0]); b.d.value.set(0, 1.6 / glow[1].height); draw(blur, glow[1]); if (looks > 1 && looks < 14) { /* the first few sky samples are too uneven to glow from: keep the halo of the moving shot */ } else {
-    b.q.value = 1;   // round halo: a tight blur first so the thin hoop leaves no stripes, then the wide one
-    const w = glow[2].width, h = glow[2].height; [[sum[0], .28, 0], [glow[2], 0, .28], [glow[3], 1.9, 0], [glow[2], 0, 1.9]].forEach(([from, x, y], i) => { b.a.value = from.texture; b.d.value.set(x / w, y / h); draw(blur, glow[2 + i % 2]); b.n.value = 1; b.k.value = 0; }); b.q.value = 0; } }
-  o.g.value = glow[0].texture; o.g2.value = glow[1].texture; o.g3.value = glow[3].texture; o.halo.value = clamp(Math.max(dive * 2, 1.6 - key / 3, (key - 23.4) / 2));   // streaks in the streets, a round halo over the harbour
+  const halo = o.halo.value = clamp(Math.max(dive * 2, 1.6 - key / 3, (key - 23.4) / 2));   // streaks in the streets, a round halo over the harbour
+  if (fresh) {
+    const { width: w, height: h } = glow[0], smear = (from, to, x, y, q) => { const b = blur.uniforms; b.a.value = from.texture; b.d.value.set(x / w, y / h); b.q.value = q; draw(blur, to); };
+    lit.uniforms.a.value = sum[0].texture; lit.uniforms.n.value = looks; lit.uniforms.px.value.set(1 / sum[0].width, 1 / sum[0].height); draw(lit, glow[4]);
+    if (halo < 1) { smear(glow[4], glow[0], 1.6, 0, 0); smear(glow[0], glow[1], 0, 1.6, 0); }
+    if (halo > 0 && !(looks > 1 && looks < 14)) {   // the first few sky samples are too uneven for a halo: keep the one of the moving shot. A tight blur first so the thin hoop leaves no stripes, then the wide one
+      smear(glow[4], glow[2], .28, 0, 1); smear(glow[2], glow[3], 0, .28, 1); smear(glow[3], glow[2], 1.9, 0, 1); smear(glow[2], glow[3], 0, 1.9, 1); }
+  }
+  o.g.value = glow[0].texture; o.g2.value = glow[1].texture; o.g3.value = glow[3].texture;
   draw(out, null); return boot;
 }
 
@@ -500,7 +509,7 @@ function step(now) {
   const s = at(), stop = STOPS.findIndex((x, i) => i && s > x - .03 && s < x + .036); root.classList.toggle('fly', s > .016 && s < .984); hint.style.setProperty('--pull', Math.abs(pull) / NEED);
   const next = flight ? -1 : ((station % 4) + 4) % 4; if (hint.dataset.next != next) hint.dataset.next = next; ['b', 'v', 's'].forEach((c, i) => root.classList.toggle(`at-${c}`, stop === i + 1));
   if (!Q.has('manual')) {
-    if (moved) { if (dt > .028) { if (++slow > 14 && live > .45) { live = live > .9 ? .7 : .45; slow = 0; } } else slow = Math.max(0, slow - 1); }   // drop resolution, never frames
+    if (moved) { if (late && dt > .028) { if (++slow > 14 && live > .45) { live = live > .9 ? .7 : .45; slow = 0; } } else slow = Math.max(0, slow - 1); }   // drop resolution, never frames
     if (live !== res) { res = live; size(); dirty = false; looks = 0; }   // one size for flying and resting: rebuilding the buffers at every start and stop is a freeze
   }
   if (moved || !frame) pose(); if (dove || deep && dive < 1) rise();
@@ -522,7 +531,7 @@ const warm = async () => {
 // Never let more than two frames wait for the graphics card: a queue there is what makes a page stop answering
 const gl = R.getContext(), queue = [], behind = () => { while (queue.length && gl.getSyncParameter(queue[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(queue.shift()); return queue.length > 1; };
 if (!Q.has('manual')) { const loop = (now) => {
-  if (root.classList.contains('flat')) return; requestAnimationFrame(loop); if (behind()) return;
+  if (root.classList.contains('flat')) return; requestAnimationFrame(loop); if (behind()) return; late = queue.length > 0;   // a slow frame only counts if the card is still busy: browsers also slow a page down themselves, in the background or on low battery
   if (!still || looks < most() || dirty) { step(now); queue.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); } else track();
 }; warm().then(() => requestAnimationFrame(loop)); }
 root.classList.add('ready');
