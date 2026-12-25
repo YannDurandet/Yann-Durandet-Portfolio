@@ -155,7 +155,7 @@ const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qs = new THREE.Scene
 const pass = (u, f) => new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `precision highp float; varying vec2 u; ${f}` });
 const add = pass({ a: { value: null }, b: { value: null }, first: { value: 1 } }, 'uniform sampler2D a, b; uniform float first; void main(){ vec4 c = min(texture2D(a, u), 8.); gl_FragColor = c + (first > .5 ? vec4(0.) : texture2D(b, u)); }');
 // what is bright enough to glow, taken once at a quarter of the size. Blurring the full picture directly cost 40 ms a frame on a MacBook
-const lit = pass({ a: { value: null }, n: { value: 1 }, px: { value: new THREE.Vector2() } }, 'uniform sampler2D a; uniform float n; uniform vec2 px; void main(){ float s = 0.; for (int i = 0; i < 16; i++) s += max(texture2D(a, u + (vec2(i % 4, i / 4) - 1.5) * px).r / n - 1.05, 0.); gl_FragColor = vec4(s / 16.); }');
+const lit = pass({ a: { value: null }, n: { value: 1 }, px: { value: new THREE.Vector2() } }, 'uniform sampler2D a; uniform float n; uniform vec2 px; void main(){ float s = 0.; for (int i = 0; i < 16; i++) s += max(min(texture2D(a, u + (vec2(i % 4, i / 4) - 1.5) * px).r / n, 8.) - 1.05, 0.); gl_FragColor = vec4(s / 16.); }');
 const blur = pass({ a: { value: null }, d: { value: new THREE.Vector2() }, q: { value: 0 } }, 'uniform sampler2D a; uniform vec2 d; uniform float q; void main(){ float s = 0., t = 0.; for (int i = -20; i <= 20; i++){ float w = q > .5 ? exp(-float(i * i) * .0125) : exp(-abs(float(i)) * .16); s += w * texture2D(a, u + d * float(i)).r; t += w; } gl_FragColor = vec4(s / t); }');
 const out = pass({ g3: { value: null }, halo: { value: 0 }, a: { value: null }, g: { value: null }, g2: { value: null }, gain: { value: 1.35 }, n: { value: 1 }, boot: { value: 1 }, speed: { value: 0 }, vp: { value: new THREE.Vector2(.5, .5) }, flip: { value: 0 }, pa: { value: 0 }, pb: { value: 0 }, face: { value: new THREE.Matrix3() }, f: { value: rtF.texture }, res: { value: new THREE.Vector2() }, seed: { value: 1 } },
   `uniform sampler2D a, g, g2, g3, f; uniform float halo, gain, n, boot, speed, flip, seed; uniform vec2 res, vp; uniform float pa, pb; uniform mat3 face;
@@ -176,7 +176,7 @@ const out = pass({ g3: { value: null }, halo: { value: 0 }, a: { value: null }, 
     if (id < 2.5) { vec3 k = vec3(.906, .886, .804), i = vec3(.012, .114, .184); return mix(mix(mix(k, mix(k, i, .52), smoothstep(0., .95, c)), i, word.x), mix(i, vec3(.965, .95, .89), c), word.z); }
     vec3 o = vec3(.945, .345, .125); vec3 b = c < .35 ? mix(o * .74, o, c / .35) : mix(o, vec3(1., .66, .38), (c - .35) / .65); vec3 m = icon(); return b * max(1. - word.x - word.y - word.z, 0.) + word.x * mix(b, vec3(1.), on) + m * (word.y * (.92 + .08 * on) + word.z * (.34 + .62 * smoothstep(.0, .9, c)));   // gear and ruler: the gradient runs down their sides too
   }
-  float read(vec2 p){ return texture2D(a, p).r / n; }
+  float read(vec2 p){ return min(texture2D(a, p).r / n, 8.); }
   void main(){
     float c = 0.; vec2 dir = (u - vp) * speed; float j = h(gl_FragCoord.xy + seed);
     if (speed > .002) { for (int i = 0; i < 14; i++) c += read(u - dir * (float(i) + j) / 14.); c /= 14.; } else c = read(u);
@@ -386,7 +386,9 @@ function fx(dt) {
   R.setRenderTarget(rtF); R.setClearColor(0, 0); R.clear(); R.render(live3d, cam); R.setClearColor(0, 1);
 }
 
-function look() { north.visible = key > 17 && key < 26.6 && !dive; parked.visible = key > 9.4 && key < 17.5; sofia.visible = key > 16 && key < 22.4; sign.visible = key > 9.9 && key < 22.4;                                                  // one look of the sensor
+// The running total of looks. While moving there is only one look, so it is shown straight from the sensor and nothing is added up
+const gather = (first) => { add.uniforms.a.value = rtA.texture; add.uniforms.b.value = sum[0].texture; add.uniforms.first.value = first ? 1 : 0; draw(add, sum[1]); sum.reverse(); }, seen = () => (looks === 1 ? rtA : sum[0]).texture;
+function look() { if (looks === 1) gather(true); north.visible = key > 17 && key < 26.6 && !dive; parked.visible = key > 9.4 && key < 17.5; sofia.visible = key > 16 && key < 22.4; sign.visible = key > 9.9 && key < 22.4;                                                  // one look of the sensor
   const i = looks + 1, jx = hal(i, 2) - .5, jy = hal(i, 3) - .5, w = rtA.width, h = rtA.height;
   common.seed.value = (frame++ % 997) + 1; common.eye.value.copy(cam.position);
   const k = KEY.clone().lerp(KEY2, clamp((key - 4) * .7)).lerp(KEY3, clamp((key - 16.5) * .8)).lerp(KEY, clamp((key - 21.5) / 3)).normalize(), sp = dive ? .006 : still || looks ? .045 : 0; k.x += (hal(i, 5) - .5) * sp; k.y += (hal(i, 7) - .5) * sp; aim(lights[0], k.normalize());
@@ -400,20 +402,20 @@ function look() { north.visible = key > 17 && key < 26.6 && !dive; parked.visibl
   }
   water.visible = true; cam.setViewOffset(w, h, jx, jy, w, h);
   R.setRenderTarget(rtA); R.setClearColor(0, 1); R.clear(); R.render(scene, cam); cam.clearViewOffset();
-  add.uniforms.a.value = rtA.texture; add.uniforms.b.value = sum[0].texture; add.uniforms.first.value = looks ? 0 : 1; draw(add, sum[1]); sum.reverse(); looks++;
+  if (looks) gather(false); looks++;
 }
 function show(now, fresh) {
   const boot = still ? 1 : clamp((now - t0 - 150) / 1500), p = V3().copy(cam.position).add(cam.getWorldDirection(V3()).multiplyScalar(100)).project(cam);
   // the front plane of the Sofia mark as the camera sees it, so its gradient sticks to the metal
   const m = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, fz = SGATE.z + SFACE, col = (x, y, z, w) => [0, 1, 3].map((i) => m[i] * x + m[i + 4] * y + m[i + 8] * z + m[i + 12] * w), [X, Y, O] = [col(1, 0, 0, 0), col(0, 1, 0, 0), col(SGATE.x, SGATE.y, fz, 1)];
   out.uniforms.face.value.set(X[0], Y[0], O[0], X[1], Y[1], O[1], X[2], Y[2], O[2]).invert();
-  const o = out.uniforms; if (!still && !paused) o.seed.value = o.seed.value % 997 + 1; o.gain.value = lerp(2.1, 1.35, clamp(Math.min(key / 6, (HOME - key) / 3))); o.a.value = sum[0].texture; o.n.value = looks; o.speed.value = clamp(Math.abs(vel) * 1.3, 0, .16) * (1 - .9 * clamp(Math.min((key - 22.4) * 1.5, (25.9 - key) * 1.5)));   // Devonport and Rangitoto stay sharp
+  const o = out.uniforms; if (!still && !paused) o.seed.value = o.seed.value % 997 + 1; o.gain.value = lerp(2.1, 1.35, clamp(Math.min(key / 6, (HOME - key) / 3))); o.a.value = seen(); o.n.value = looks; o.speed.value = clamp(Math.abs(vel) * 1.3, 0, .16) * (1 - .9 * clamp(Math.min((key - 22.4) * 1.5, (25.9 - key) * 1.5)));   // Devonport and Rangitoto stay sharp
   o.vp.value.set(p.x * .5 + .5, p.y * .5 + .5); o.boot.value = boot;
   o.pa.value = o.pb.value = 0; o.flip.value = 1; let was = 0; for (const [a, b, c] of WIPES) if (at() > a) { o.pa.value = was; o.pb.value = was = c; o.flip.value = still ? 1 : clamp((at() - a) / (b - a)); }
   const halo = o.halo.value = clamp(Math.max(dive * 2, 1.6 - key / 3, (key - 23.4) / 2));   // streaks in the streets, a round halo over the harbour
   if (fresh) {
     const { width: w, height: h } = glow[0], smear = (from, to, x, y, q) => { const b = blur.uniforms; b.a.value = from.texture; b.d.value.set(x / w, y / h); b.q.value = q; draw(blur, to); };
-    lit.uniforms.a.value = sum[0].texture; lit.uniforms.n.value = looks; lit.uniforms.px.value.set(1 / sum[0].width, 1 / sum[0].height); draw(lit, glow[4]);
+    lit.uniforms.a.value = seen(); lit.uniforms.n.value = looks; lit.uniforms.px.value.set(1 / sum[0].width, 1 / sum[0].height); draw(lit, glow[4]);
     if (halo < 1) { smear(glow[4], glow[0], 1.6, 0, 0); smear(glow[0], glow[1], 0, 1.6, 0); }
     if (halo > 0 && !(looks > 1 && looks < 14)) {   // the first few sky samples are too uneven for a halo: keep the one of the moving shot. A tight blur first so the thin hoop leaves no stripes, then the wide one
       smear(glow[4], glow[2], .28, 0, 1); smear(glow[2], glow[3], 0, .28, 1); smear(glow[3], glow[2], 1.9, 0, 1); smear(glow[2], glow[3], 0, 1.9, 1); }
