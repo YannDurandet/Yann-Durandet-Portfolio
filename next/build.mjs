@@ -12,11 +12,12 @@ const to = (f) => fileURLToPath(new URL('../public/launch/' + f, import.meta.url
 // Browsers keep these files for hours, so every version gets a folder of its own, named after what is in it.
 // A new page then never runs with an old script or stylesheet, and an unchanged version keeps its folder.
 const FILES = ['style.css', 'flat.css', 'flat.js', 'poster.jpg', 'poster.avif', 'mono-400.woff2', 'mono-500.woff2', 'mono-600.woff2', 'img/dord.jpg', 'img/vantage.jpg', 'img/sofia.jpg', 'img/dord.avif', 'img/vantage.avif', 'img/sofia.avif'];
-const app = (await build({ entryPoints: [from('src.js')], bundle: true, minify: true, format: 'esm', write: false, outfile: 'app.js', logLevel: 'warning' })).outputFiles[0].contents;
-const hash = createHash('sha256').update(app); for (const f of FILES) hash.update(readFileSync(from(f)));
+const bundle = async (file, format) => (await build({ entryPoints: [from(file)], bundle: true, minify: true, format, write: false, outfile: 'out.js', logLevel: 'warning' })).outputFiles[0].contents;
+const app = await bundle('src.js', 'esm'), city = await bundle('city.js', 'iife');   // the page, and the worker that builds the city for it
+const hash = createHash('sha256').update(app).update(city); for (const f of FILES) hash.update(readFileSync(from(f)));
 const V = `v/${hash.digest('hex').slice(0, 10)}/`;
 rmSync(to(''), { recursive: true, force: true }); mkdirSync(to(V + 'img'), { recursive: true });
-writeFileSync(to(V + 'app.js'), app);
+writeFileSync(to(V + 'app.js'), app); writeFileSync(to(V + 'city.js'), city);
 for (const f of FILES) copyFileSync(from(f), to(V + f));
 for (const f of ['og.jpg', 'favicon.svg', 'favicon.ico', 'apple-touch-icon.png']) copyFileSync(from(f), to(f));
 for (const f of ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'og.jpg']) copyFileSync(from(f), root(f));   // browsers and old links also ask for these at the top level

@@ -1,72 +1,14 @@
-import { tower, TOWER_GLSL } from './tower.js';
+import { TOWER_GLSL } from './tower.js';
 import { fireworks } from './fireworks.js';
-import { collection, CAR_GLSL } from './cars.js';
-import city from './city.json';
-import shore from './shore.json';
-import shapes from './shapes.json';
+import { CAR_GLSL } from './cars.js';
+import { DIR, GATE, RING, RR, SGATE, SK, SW, TOWER, VDIR, VGATE } from './places.js';
 import * as THREE from 'three';
-import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 THREE.ColorManagement.enabled = false;
 const $ = (s) => document.querySelector(s), Q = new URLSearchParams(location.search);
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = (x) => x * x * (3 - 2 * x), lerp = (a, b, t) => a + (b - a) * t;
-
-/* ---- geometry ---- */
-const G = [];
-const push = (geo, id) => { const g = geo.index ? geo.toNonIndexed() : geo; g.deleteAttribute('uv'); g.setAttribute('id', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(id), 1)); G.push(g); };
-const ring = (r) => { const a = []; for (let i = 0; i < r.length; i += 2) a.push(new THREE.Vector2(r[i] / 5, -r[i + 1] / 5)); return a; };
-const shape = (rs) => { const s = new THREE.Shape(ring(rs[0])); s.holes = rs.slice(1).map((r) => new THREE.Path(ring(r))); return s; };
-const up = (g, y) => { g.rotateX(-Math.PI / 2); g.translate(0, y, 0); return g; };
-// A start gantry across the real Queen Street
-const DIR = new THREE.Vector3(45 - 120, 0, 931 - 698).normalize(), GATE = new THREE.Vector3(80, 9, 837);
-for (const [h, m, ...rs] of city.b) {
-  const H = h / 5; if (Math.hypot(rs[0][0] / 5 + 161.8, rs[0][1] / 5 - 661.9) < 24 && H > 150) continue;   // the map's stack of boxes makes way for the real tower
-  if (H > m / 5) push(up(new THREE.ExtrudeGeometry(shape(rs), { depth: H - m / 5, bevelEnabled: false }), m / 5 + 2), 1 + Math.random() * .4);
-}
-for (const rs of city.l) push(up(new THREE.ExtrudeGeometry(shape(rs), { depth: 8, bevelEnabled: false }), -6), 2);
-const house = (base, h, c) => {
-  const p = [], v = []; for (let i = 0, x = 0, z = 0; i < c.length; i += 2) { x += c[i]; z += c[i + 1]; p.push(new THREE.Vector2(x, z)); }
-  if (THREE.ShapeUtils.isClockWise(p)) p.reverse();
-  const n = [], a = p.length; for (let i = 0; i < a; i++) { const s = p[i], e = p[(i + 1) % a], dx = e.x - s.x, dz = e.y - s.y, l = Math.hypot(dx, dz) || 1; v.push(s.x, base, s.y, s.x, h + base, s.y, e.x, h + base, e.y, s.x, base, s.y, e.x, h + base, e.y, e.x, base, e.y); for (let k = 0; k < 6; k++) n.push(dz / l, 0, -dx / l); }
-  for (const f of THREE.ShapeUtils.triangulateShape(p, [])) for (const k of f) { v.push(p[k].x, h + base, p[k].y); n.push(0, 1, 0); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); push(g, 1 + Math.random() * .4);
-};
-for (const [h, ...c] of city.f) house(2, h, c);
-const TOWER = new THREE.Vector3(-161.8, 2, 661.9);
-{ const parts = []; tower((g0, id) => { const g = g0.index ? g0.toNonIndexed() : g0; g.deleteAttribute('uv'); g.setAttribute('id', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(id), 1)); parts.push(g); }); G.push(mergeGeometries(parts).translate(TOWER.x, TOWER.y, TOWER.z)); }
-
-const svg = new SVGLoader();
-function solid(paths, w, depth, bev, flat, all = paths) {                                    // logo outline -> bevelled metal, centred, base on y = 0, facing the camera (north)
-  const doc = svg.parse(`<svg>${paths.map((d) => `<path fill-rule="evenodd" d="${d}"/>`).join('')}</svg>`), gs = [];
-  for (const p of doc.paths) for (const s of p.toShapes()) gs.push(new THREE.ExtrudeGeometry(s, { depth: 100, bevelEnabled: true, bevelThickness: bev * 100 / depth, bevelSize: bev * 1, bevelOffset: -bev, bevelSegments: 1, curveSegments: 24 }));
-  const g = mergeGeometries(gs), b = all === paths ? new THREE.Box3().setFromBufferAttribute(g.attributes.position) : new THREE.Box3().setFromPoints(svg.parse(`<svg>${all.map((d) => `<path d="${d}"/>`).join('')}</svg>`).paths.flatMap((p) => p.subPaths.flatMap((s) => s.getPoints(4))).map((p) => new THREE.Vector3(p.x, p.y, 0))), k = w / (b.max.x - b.min.x);
-  g.translate(-(b.min.x + b.max.x) / 2, -b.max.y, 0); g.scale(-k, -k, depth / 100); if (flat) g.applyMatrix4(new THREE.Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1)); g.computeVertexNormals(); return g;   // two flips: upright, and readable from the north
-}
-// A wordmark hung over the city. Its front face is tagged so each project can colour it apart from its sides.
-const hang = (geo, at, dir, id, face = .95) => { const g = geo.index ? geo.toNonIndexed() : geo; g.computeVertexNormals(); g.rotateY(Math.atan2(dir.x, dir.z)); g.translate(at.x, at.y, at.z); push(g, id === 6 ? 6.4 : 4); const n = g.attributes.normal, a = g.attributes.id; for (let i = 0; i < a.count; i++) { const d = n.getX(i) * dir.x + n.getZ(i) * dir.z; if (Math.abs(d) > .95 || -d > face) a.setX(i, id); } };
-const LOGO = new THREE.Vector3(70, 0, -660), LK = 1180 / 336, tx = (x) => LOGO.x - (x - 168) * LK, tz = (y) => LOGO.z - (y - 62) * LK - 0;
-const logo = solid(shapes.logo.slice(0, 5), 1180 * (324.5 / 336), 78, .5, true); logo.translate(LOGO.x + 1180 * (11.5 / 672), 2, LOGO.z); push(logo, 3);
-// The ring round the T is the beacon: a thin hoop of light
-const RING = new THREE.Vector3(tx(305.8), 3, tz(31.1)), RR = 30.6 * LK;
-{ const s = new THREE.Shape().absarc(0, 0, RR + 2.2, 0, Math.PI * 2), h = new THREE.Path().absarc(0, 0, RR - 2.2, 0, Math.PI * 2); s.holes = [h]; const g = up(new THREE.ExtrudeGeometry(s, { depth: 5, bevelEnabled: false, curveSegments: 96 }), 0); g.translate(RING.x, RING.y, RING.z); push(g, 7); }
-hang(solid([shapes.dord], 27, 2.6, .5), GATE, DIR, 5);
-const VDIR = new THREE.Vector3(26 - 57, 0, 1223 - 1134).normalize(), VGATE = new THREE.Vector3(-45, 6.4, 1188); hang(solid([shapes.vantage], 24, 1.4, .15), VGATE, VDIR, 5); const signGeo = G.pop();   // kept apart, so it can stay out of sight behind DORD
-const SDIR = new THREE.Vector3(0, 0, -1), SW = 200, SK = SW / 330, SGATE = new THREE.Vector3(-282, 122, 690), city1 = G.length, gearRing = shapes.sofia[1].match(/M[^M]*/g);   // the gear turns, so it leaves the still city and lives with the moving things
-[shapes.sofia[0], gearRing.filter((_, i) => i && i !== 3).join('')].forEach((d, i) => hang(solid([d], SW, 26 * SK, .6 * SK, false, shapes.sofia), SGATE, SDIR, 5 + i, .2))   // bevels count as the face, so no orange line between the gear and the letters
-;
-// Across the harbour: the North Shore with Devonport's houses on their real hills, and Rangitoto at its true distance, 11 km out
-const city2 = G.length; for (const [base, h, ...c] of shore.f) house(base, h, c);
-[shore.a, shore.b].forEach(([x0, z0, s, cols, hs], i) => {
-  const v = [], ix = []; hs.forEach((h, k) => v.push(x0 + k % cols * s, h / 2, z0 + Math.floor(k / cols) * s));
-  hs.forEach((h, k) => { const r = k + 1, d = k + cols, e = d + 1; if (r % cols && e < hs.length && Math.max(h, hs[r], hs[d], hs[e]) > 0) ix.push(k, d, r, r, d, e); });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(ix); g.computeVertexNormals(); push(g, 2.2 + i * .1);
-});
-const shoreGeo = mergeGeometries(G.splice(city2));
-// cut into 700 m tiles so anything off screen costs nothing
-const TILES = new Map(); for (const g of G.slice(0, city1)) { const p = g.attributes.position, big = p.count > 5000 || g.attributes.id.getX(0) > 1.5, k = big ? `x${TILES.size}` : `${Math.floor(p.getX(0) / 700)},${Math.floor(p.getZ(0) / 700)}`; if (!TILES.has(k)) TILES.set(k, []); TILES.get(k).push(g); }
-const tiles = [...TILES.values()].map((g) => mergeGeometries(g)), sofiaGeo = mergeGeometries(G.slice(city1));
 
 /* ---- the sensor ---- */
 const bail = window.flat || (() => {}), probe = document.createElement('canvas').getContext('webgl2');   // flat.js: the same site as a page of stills
@@ -132,7 +74,9 @@ const mat = new THREE.ShaderMaterial({
     if (vid > 7.9 && vid < 9.) c = mix(c, 2.6 + c * 4., star);   // over the harbour the Sky Tower is lit like a landmark
     gl_FragColor = vec4(c, vid > 4.5 && vid < 5.5 ? 1. : 0., vid > 5.5 && vid < 6.2 ? 1. : 0., vid > 6.2 && vid < 6.5 || motor ? 0. : 1. - under); }`,
 });
-const sign = new THREE.Mesh(signGeo, mat), sofia = new THREE.Mesh(sofiaGeo, mat), parked = new THREE.Group(); collection().forEach((g, i) => { const m = new THREE.Mesh(g, mat); m.position.set(LOT[i].x, 2, LOT[i].z); m.rotation.y = -LOT[i].a; parked.add(m); }); const north = new THREE.Mesh(shoreGeo, mat); scene.add(north, parked, ...tiles.map((g) => new THREE.Mesh(g, mat)), sofia, sign);   // Sofia reads from the south, so it stays hidden until the camera is round there
+// The city is built in a worker (city.js) while the graphics card gets ready, and arrives here as plain arrays
+const built = await window.city, geo = ({ at, index, ball: [x, y, z, r] }) => { const g = new THREE.BufferGeometry(); for (const n in at) g.setAttribute(n, new THREE.BufferAttribute(...at[n])); if (index) g.setIndex(new THREE.BufferAttribute(index, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, y, z), r); return g; };
+const sign = new THREE.Mesh(geo(built.sign), mat), sofia = new THREE.Mesh(geo(built.sofia), mat), parked = new THREE.Group(); built.lot.forEach((g, i) => { const m = new THREE.Mesh(geo(g), mat); m.position.set(LOT[i].x, 2, LOT[i].z); m.rotation.y = -LOT[i].a; parked.add(m); }); const north = new THREE.Mesh(geo(built.shore), mat); scene.add(north, parked, ...built.tiles.map((g) => new THREE.Mesh(geo(g), mat)), sofia, sign);   // Sofia reads from the south, so it stays hidden until the camera is round there
 const flat = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
 const HF = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
 const rtR = new THREE.WebGLRenderTarget(4, 4, HF), rtA = new THREE.WebGLRenderTarget(4, 4, { ...HF, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }), rtF = new THREE.WebGLRenderTarget(4, 4, { ...HF, samples: 4 }), rtC = new THREE.WebGLRenderTarget(4, 4, { ...HF, depthBuffer: false }), sum = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { ...HF, type: THREE.FloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })), glow = [0, 1, 2, 3, 4].map(() => new THREE.WebGLRenderTarget(4, 4, { ...HF, depthBuffer: false }));
@@ -375,9 +319,7 @@ const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 14000).rotateX(-Math.PI
     l += (.17 + .20 * clamp(s, 0., 1.)) / (1. + pow((length(w.xz - hoop.xz) - hoop.w) / 30., 2.));
     gl_FragColor = vec4(l * on, 0., 0., on); }` })); sea.renderOrder = -2; live3d.add(sea);
 // Sofia at work: the gear moves on by one tooth, sheds a drop of oil, and the ring it sends out reads the city window by window
-sofiaGeo.computeBoundingBox(); const SFACE = sofiaGeo.boundingBox.max.z - SGATE.z;   // where the front of the letters is
-const GEAR = (() => { const box = new THREE.Box2().setFromPoints(svg.parse(`<svg>${shapes.sofia.map((d) => `<path d="${d}"/>`).join('')}</svg>`).paths.flatMap((p) => p.subPaths.flatMap((s) => s.getPoints(4)))), k = SW / (box.max.x - box.min.x), c = V3((302 - (box.min.x + box.max.x) / 2) * k, (box.max.y - 162) * k, 0);   // 302, 162: the axle in the drawing
-  const g = solid([shapes.gear.join('')], SW, 26 * SK, .6 * SK, false, shapes.sofia); g.rotateY(Math.PI); g.computeBoundingBox(); g.translate(-c.x, -c.y, SFACE - g.boundingBox.max.z); g.computeBoundingBox(); return { g, c, low: g.boundingBox.min.y }; })();
+const SFACE = built.SFACE, GEAR = { g: geo(built.gear.g), c: V3(...built.gear.c), low: built.gear.low };
 const oilMat = new THREE.ShaderMaterial({ uniforms: { ...fxu, oil: { value: 0 }, axle: { value: V3() } }, side: THREE.DoubleSide, vertexShader: 'varying vec3 w, n; void main(){ vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; n = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * p; }',
   fragmentShader: `precision highp float; varying vec3 w, n; uniform float oil; uniform vec3 key, eye, axle; ${occl} void main(){ hide();
     if (oil < .5) { vec2 d = w.xy - axle.xy; float a = floor((degrees(atan(d.y, d.x)) - axle.z + 30.) / 45. + .5) * 45. - 30. + axle.z; if (abs(mod(a - 60., 180.) - 90.) < 22.5 && lin(texture2D(dep, gl_FragCoord.xy / res).r) < lin(gl_FragCoord.z) + 5.) discard; }   /* as drawn, one tooth runs behind the S and one behind the F */ vec3 N = normalize(n), V = normalize(eye - w); if (dot(N, V) < 0.) N = -N; float l = max(dot(N, key), 0.) * .9 + .16 + .25 * max(N.y, 0.) + oil * pow(max(dot(N, normalize(key + V)), 0.), 24.) * 3.; float face = oil > .5 ? 0. : smoothstep(.2, .3, N.z); gl_FragColor = vec4(l, face, 1. - face, 1.); }` });
@@ -394,7 +336,7 @@ const wave = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
     float crest = exp(-pow(back / (4. + rad * .012), 2.)), ring2 = exp(-pow((back - 46.) / 7., 2.)) * .35;
     vec2 col = abs(N.y) > .6 ? floor(w.xz / 9.) : vec2(floor(dot(w.xz, vec2(-N.z, N.x)) / 5.2 + .37), floor(w.y / 4.2 + .37)); float far = clamp(length(fwidth(w)) / 4., 0., 1.), k = h(vec3(col, floor(N.x * 4. + .5) + 3.)), lit = back > 0. ? mix(step(abs(N.y) > .6 ? .965 : .80, k), abs(N.y) > .6 ? .03 : .18, far) * exp(-back / (45. + 130. * fract(k * 17.))) : 0.;
     float calm = mix(.25, 1., max(smoothstep(.12, .34, u.y * .5 + .5), smoothstep(-.05, .15, u.x))), a = amp * calm * (crest + ring2), b = amp * calm * lit; gl_FragColor = vec4(a * .8 + b * .8, -(a * .55 + b * .62), 0., 0.); }` })); wave.frustumCulled = false; wave.renderOrder = -3; live3d.add(wave);
-const party = fireworks({ foot: TOWER, shared: fxu, occl, cam, height: () => rtF.height });
+const party = fireworks({ shows: built.shows.map(({ g, lights }) => ({ g: geo(g), lights })), foot: TOWER, shared: fxu, occl, cam, height: () => rtF.height });
 const TOOTH = Math.PI / 4, BEAT = 6.4;
 function sofiaFx() {
   const on = key > 19.2 && key < 22.4; gear.visible = key > 16 && key < 22.4; if (!on) since = clock - .2;
@@ -458,8 +400,8 @@ function show(now, fresh) {
 }
 
 /* ---- point at a building and it is boxed with its real name and height ---- */
-const names = city.n.map(([n, h, x0, z0, x1, z1]) => ({ n, h, b: new THREE.Box3(V3(x0, 2, z0), V3(x1, h + 2, z1)) })), ray = new THREE.Raycaster(), box = $('#box'); let hit = null;
-const LETTERS = new THREE.Box3().setFromBufferAttribute(logo.attributes.position); names.push({ n: 'DRNDT Studio', b: LETTERS });
+const names = built.names.map(([n, h, x0, z0, x1, z1]) => ({ n, h, b: new THREE.Box3(V3(x0, 2, z0), V3(x1, h + 2, z1)) })), ray = new THREE.Raycaster(), box = $('#box'); let hit = null;
+const LETTERS = new THREE.Box3(V3(...built.letters[0]), V3(...built.letters[1])); names.push({ n: 'DRNDT Studio', b: LETTERS });
 /* ---- pings: where each project is ---- */
 const CH = 9.6;   // one character of 16px IBM Plex Mono
 const PING = [['b', GATE, '#6f9dff', 'DORD'], ['v', VGATE, '#e7e2cd', 'Vantage'], ['s', V3(-392, 40, 740), '#ff6a2b', 'Sofia']].map(([id, at, col, name], i) => {

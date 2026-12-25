@@ -5,7 +5,7 @@ The site is a 3D Auckland in black and white. DRNDT stands in the harbour, and s
 ## Where to edit
 
 - The site is built from `next/` into `public/`. Edit `next/`, then run `node next/build.mjs` and commit both. Never edit `public/*.html` or `public/launch/` by hand: the build overwrites them.
-- `next/src.js` is the 3D, `next/style.css` the look, `next/flat.js` and `flat.css` the page of stills, `next/content.mjs` the case study words, `next/about.mjs` the DRNDT About and the contact links, `next/pages.mjs` the plain pages and everything search engines read.
+- `next/src.js` is the 3D, `next/city.js` builds the city for it in a worker (keep heavy startup work there, Lighthouse punishes it anywhere else), `next/style.css` the look, `next/flat.js` and `flat.css` the page of stills, `next/content.mjs` the case study words, `next/about.mjs` the DRNDT About and the contact links, `next/pages.mjs` the plain pages and everything search engines read.
 - `next/about.mjs` writes the Abouts into `next/index.html` at every build, so change those words in the `.mjs` files.
 - **A push to `main` is a deploy.** Cloudflare Pages publishes `public/` within about a minute (`wrangler.toml` points it there; don't remove that file). A pull request gets a preview copy first: Cloudflare posts its address as a comment there.
 - `public/_headers` holds the security policy. A new outside script, font or image is blocked until it is allowed there.

@@ -39,7 +39,9 @@ function script(seed) {                                                // one sh
   return { g, lights };
 }
 
-export function fireworks({ foot, shared, occl, cam, height }) {
+export const shows = () => [11, 2026, 777].map(script);                 // built in the worker with the city
+
+export function fireworks({ shows, foot, shared, occl, cam, height }) {
   const group = new THREE.Scene(), glow = { transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
   const inv = { value: new THREE.Matrix4() }, px = { value: 1 }, lamp = { value: Array.from({ length: LIGHTS }, () => new THREE.Vector4()) }, tint = { value: Array.from({ length: LIGHTS }, () => new THREE.Vector3()) };
   const ground = 'uniform mat4 inv; vec3 behind(){ vec2 q = gl_FragCoord.xy / res; vec4 p = inv * vec4(vec3(q, texture2D(dep, q).r) * 2. - 1., 1.); return p.xyz / p.w; }';
@@ -55,7 +57,7 @@ export function fireworks({ foot, shared, occl, cam, height }) {
     fragmentShader: `precision highp float; uniform vec4 lamp[${LIGHTS}]; uniform vec3 tint[${LIGHTS}]; ${occl} ${ground} void main(){ if (texture2D(dep, gl_FragCoord.xy / res).r > .99999) discard; vec3 w = behind(), N = normalize(cross(dFdx(w), dFdy(w))), V = eye - w; if (dot(N, V) < 0.) N = -N;
       vec3 s = vec3(0.); for (int i = 0; i < ${LIGHTS}; i++) { vec3 d = lamp[i].xyz - w; float l = length(d); s += tint[i] * lamp[i].w * (.12 + max(dot(N, d / l), 0.)) / (1. + l * l / 26000.); } s = .8 * (1. - exp(-s / .8)); gl_FragColor = vec4(s * (w.y < 1. ? .3 : 2.), 0.); }`.replace('uniform vec4 lamp', 'uniform vec3 eye; uniform vec4 lamp') }));
   light.renderOrder = -1; light.frustumCulled = false; group.add(light);
-  const slots = [11, 2026, 777].map((seed) => { const { g, lights } = script(seed), t = { value: -1 }, both = [false, true].map((flip) => { const p = new THREE.Points(g, sparks(t, flip)); p.frustumCulled = false; group.add(p); return p; }); return { t, lights, both, from: -1e9 }; });
+  const slots = shows.map(({ g, lights }) => { const t = { value: -1 }, both = [false, true].map((flip) => { const p = new THREE.Points(g, sparks(t, flip)); p.frustumCulled = false; group.add(p); return p; }); return { t, lights, both, from: -1e9 }; });
   let next = 0; group.visible = false;
   return { group,
     fire(clock) { const s = slots[next++ % slots.length]; s.from = clock; },
