@@ -85,7 +85,7 @@ a:focus-visible{outline:2px solid #fff;outline-offset:8px}
 .swap{display:grid;overflow:clip}.swap span{grid-area:1/1;transition:translate .24s cubic-bezier(.2,.8,.1,1),visibility .24s}.swap span+span{translate:0 110%;visibility:hidden}
 :has(>.fan:popover-open)>.call .swap span{translate:0 -110%;visibility:hidden}:has(>.fan:popover-open)>.call .swap span+span{translate:0 0;visibility:visible}
 .call{transition:opacity .3s}.listed :not(:has(>.fan:popover-open))>.call:not(:hover,:focus-visible){opacity:.25}
-#v{cursor:grab}.point #v{cursor:pointer}.drag,.drag *{cursor:grabbing!important}
+#v{cursor:grab}.point #v,.spire #v{cursor:pointer}.drag,.drag *{cursor:grabbing!important}
 section,#hint,#c,#osm{user-select:none;-webkit-user-select:none}section{pointer-events:none}section :is(a,button){pointer-events:auto}
 @media(prefers-reduced-motion:reduce){.swap span,.call{transition:none}}
 @media(max-width:760px),(max-height:520px){.fan:popover-open{display:none}}
@@ -102,3 +102,7 @@ section,#hint,#c,#osm{user-select:none;-webkit-user-select:none}section{pointer-
 
 /* the services named in the DRNDT About lead to their own pages */
 .swim p a{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:.28em}.swim p a:hover{text-decoration-color:transparent}
+
+/* while the Sky Tower's fireworks are on, the picture has the screen to itself */
+section,#hint,#pings{transition:opacity .5s}.party section,.party #hint,.party #pings{opacity:0!important;pointer-events:none}.party section *,.party #pings *{pointer-events:none!important}
+@media(max-width:699.9px){#pings .nm{display:none}}

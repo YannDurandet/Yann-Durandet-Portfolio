@@ -1,4 +1,5 @@
 import { tower, TOWER_GLSL } from './tower.js';
+import { fireworks } from './fireworks.js';
 import { collection, CAR_GLSL } from './cars.js';
 import city from './city.json';
 import shore from './shore.json';
@@ -84,12 +85,12 @@ const depthRT = () => new THREE.WebGLRenderTarget(SM, SM, { depthTexture: new TH
 const lights = [0, 1].map(() => ({ rt: depthRT(), cam: new THREE.OrthographicCamera(), m: new THREE.Matrix4(), d: new THREE.Vector3() }));
 // The Vantage collection, parked in an arc under the name with every nose on the camera: E-Type, 33 Stradale, Cayenne, A110
 const LOT = [[-47, 2.22, .80], [-16, 1.98, .84], [16, 2.46, .97], [47, 1.92, .74]].map(([deg, hl, hw]) => { const yaw = deg * Math.PI / 180, across = 8.6 * Math.sin(yaw), along = -18.2 + 8.6 * Math.cos(yaw), a = Math.atan2(VDIR.z, VDIR.x) + yaw; return { x: VGATE.x + VDIR.x * along - VDIR.z * across, z: VGATE.z + VDIR.z * along + VDIR.x * across, a, hl, hw }; });
-const common = { lot: { value: LOT.map((c) => new THREE.Vector4(c.x, c.z, Math.cos(c.a), Math.sin(c.a))) }, lots: { value: LOT.map((c) => new THREE.Vector2(c.hl, c.hw)) }, key: { value: lights[0].d }, sky: { value: lights[1].d }, mk: { value: lights[0].m }, ms: { value: lights[1].m }, sk: { value: lights[0].rt.depthTexture }, ss: { value: lights[1].rt.depthTexture }, eye: { value: new THREE.Vector3() }, seed: { value: 0 }, integ: { value: 0 }, clip: { value: 0 }, fog: { value: 1 }, star: { value: 0 }, hoop: { value: new THREE.Vector4(RING.x, RING.y, RING.z, RR) } };
+const common = { lot: { value: LOT.map((c) => new THREE.Vector4(c.x, c.z, Math.cos(c.a), Math.sin(c.a))) }, lots: { value: LOT.map((c) => new THREE.Vector2(c.hl, c.hw)) }, key: { value: lights[0].d }, sky: { value: lights[1].d }, mk: { value: lights[0].m }, ms: { value: lights[1].m }, sk: { value: lights[0].rt.depthTexture }, ss: { value: lights[1].rt.depthTexture }, eye: { value: new THREE.Vector3() }, seed: { value: 0 }, integ: { value: 0 }, clip: { value: 0 }, fog: { value: 1 }, star: { value: 0 }, dull: { value: 0 }, haze: { value: 0 }, hoop: { value: new THREE.Vector4(RING.x, RING.y, RING.z, RR) } };
 const mat = new THREE.ShaderMaterial({
   uniforms: common, side: THREE.DoubleSide,
   vertexShader: `attribute float id; attribute vec4 arch; varying vec4 cut; varying vec3 w, n; varying float vid; void main(){ vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; n = mat3(modelMatrix) * normal; vid = id; cut = arch; gl_Position = projectionMatrix * viewMatrix * p; }`,
   fragmentShader: `precision highp float; varying vec3 w, n; varying float vid;
-  uniform vec3 key, sky, eye; uniform mat4 mk, ms; uniform sampler2D sk, ss; uniform float seed, integ, clip, fog, star; uniform vec4 hoop;
+  uniform vec3 key, sky, eye; uniform mat4 mk, ms; uniform sampler2D sk, ss; uniform float seed, integ, clip, fog, star, dull, haze; uniform vec4 hoop;
   float hash(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
   float sh(sampler2D t, mat4 m, vec3 p, float b){ vec4 q = m * vec4(p, 1.); vec3 c = q.xyz / q.w * .5 + .5; if (c.x < 0. || c.y < 0. || c.x > 1. || c.y > 1. || c.z > 1.) return 1.; return step(c.z - b, texture2D(t, c.xy).r); }
   float line(float v, float width){ float a = fwidth(v); float f = abs(fract(v - .5) - .5); return (1. - smoothstep(width, width + a, f)) * clamp(1.6 - a * 2.2, 0., 1.); }
@@ -118,30 +119,30 @@ const mat = new THREE.ShaderMaterial({
     float nl = max(dot(N, key), 0.), nh = max(dot(N, normalize(key + V)), 0.), a2 = rough * rough; a2 *= a2;
     float D = a2 / (3.14159 * pow(nh * nh * (a2 - 1.) + 1., 2.));
     float fres = .5 + .5 * pow(1. - max(dot(N, V), 0.), 4.);
-    float direct = a * (nl * alb * (vid > 2.5 && vid < 3.5 && N.y < .5 ? 1.1 : 1.9) + min(D * fres * nl, 6.) * .5);
+    float direct = a * (nl * alb * (vid > 2.5 && vid < 3.5 && N.y < .5 ? 1.1 : 1.9) + min(D * fres * nl, mix(6., .35, dull)) * .5);
     float full = b * max(dot(N, sky), 0.) * 2. * alb * .55;                            // one sky sample; averages to true ambient light while the shot is held
     float quick = alb * .3 * (.35 + .65 * smoothstep(0., 45., w.y)) * (.6 + .4 * N.y);  // stand-in while moving
-    float c = direct + mix(quick, full, integ);
+    float c = (direct + mix(quick, full, integ)) * (1. - .72 * dull);                    // the city goes dim for the fireworks, so their colours light it
     if (motor) c = !gl_FrontFacing && vid < 12.5 ? .01 : bodywork(vid, N, V, a);
     else if (vid > 1.5 && vid < 2.5 && dist < 160.) { for (int i = 0; i < 4; i++) { vec2 d = w.xz - lot[i].xy; d = abs(vec2(dot(d, lot[i].zw), dot(d, vec2(-lot[i].w, lot[i].z)))) - lots[i] * .86; under = max(under, .93 * exp(-pow(max(length(max(d, 0.)), 0.) / .34, 1.3))); } c *= 1. - under; }
     vec3 hv = vec3((w.xz - hoop.xz) * (hoop.w / max(length(w.xz - hoop.xz), 1.) - 1.), hoop.y - w.y).xzy; float hd = length(hv); c += alb * (.25 + .75 * max(dot(N, hv / max(hd, .1)), 0.)) * 1.1 / (1. + hd * hd / 500.);
     float speck = -log(max(hash(vec3(gl_FragCoord.xy, seed)), 1e-3));                    // radar speckle is exponential; it averages out as looks add up
     c *= mix(1., speck, .3); if (vid > 6.5 && vid < 7.5) c = 3.2;
-    c *= mix(1., exp(-max(dist - 900., 0.) / (vid > 2.25 && vid < 2.4 ? 16000. : 2300.)), fog);
+    c *= mix(1., exp(-max(dist - haze - 900., 0.) / (vid > 2.25 && vid < 2.4 ? 16000. : 2300. - min(haze * .2, 600.))), fog);
     if (vid > 7.9 && vid < 9.) c = mix(c, 2.6 + c * 4., star);   // over the harbour the Sky Tower is lit like a landmark
     gl_FragColor = vec4(c, vid > 4.5 && vid < 5.5 ? 1. : 0., vid > 5.5 && vid < 6.2 ? 1. : 0., vid > 6.2 && vid < 6.5 || motor ? 0. : 1. - under); }`,
 });
 const sign = new THREE.Mesh(signGeo, mat), sofia = new THREE.Mesh(sofiaGeo, mat), parked = new THREE.Group(); collection().forEach((g, i) => { const m = new THREE.Mesh(g, mat); m.position.set(LOT[i].x, 2, LOT[i].z); m.rotation.y = -LOT[i].a; parked.add(m); }); const north = new THREE.Mesh(shoreGeo, mat); scene.add(north, parked, ...tiles.map((g) => new THREE.Mesh(g, mat)), sofia, sign);   // Sofia reads from the south, so it stays hidden until the camera is round there
 const flat = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
 const HF = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
-const rtR = new THREE.WebGLRenderTarget(4, 4, HF), rtA = new THREE.WebGLRenderTarget(4, 4, { ...HF, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }), rtF = new THREE.WebGLRenderTarget(4, 4, { ...HF, samples: 4 }), sum = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { ...HF, type: THREE.FloatType, depthBuffer: false })), glow = [0, 1, 2, 3].map(() => new THREE.WebGLRenderTarget(4, 4, { ...HF, depthBuffer: false }));
+const rtR = new THREE.WebGLRenderTarget(4, 4, HF), rtA = new THREE.WebGLRenderTarget(4, 4, { ...HF, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }), rtF = new THREE.WebGLRenderTarget(4, 4, { ...HF, samples: 4 }), rtC = new THREE.WebGLRenderTarget(4, 4, { ...HF, depthBuffer: false }), sum = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { ...HF, type: THREE.FloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })), glow = [0, 1, 2, 3, 4].map(() => new THREE.WebGLRenderTarget(4, 4, { ...HF, depthBuffer: false }));
 const water = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-  uniforms: { r: { value: rtR.texture }, res: { value: new THREE.Vector2() }, seed: common.seed, eye: common.eye, sk: common.sk, mk: common.mk, hoop: common.hoop },
+  uniforms: { r: { value: rtR.texture }, res: { value: new THREE.Vector2() }, seed: common.seed, eye: common.eye, haze: common.haze, sk: common.sk, mk: common.mk, hoop: common.hoop },
   vertexShader: `varying vec3 w; void main(){ w = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
-  fragmentShader: `precision highp float; varying vec3 w; uniform sampler2D r; uniform vec2 res; uniform float seed; uniform vec3 eye; uniform sampler2D sk; uniform mat4 mk; uniform vec4 hoop;
+  fragmentShader: `precision highp float; varying vec3 w; uniform sampler2D r; uniform vec2 res; uniform float seed, haze; uniform vec3 eye; uniform sampler2D sk; uniform mat4 mk; uniform vec4 hoop;
   float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float sn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
-  void main(){ vec2 u = gl_FragCoord.xy / res; float d = length(eye - w);
+  void main(){ vec2 u = gl_FragCoord.xy / res; float d = max(length(eye - w) - haze, 1.);
     float j = h(gl_FragCoord.xy + seed * 17.), k = h(gl_FragCoord.yx + seed * 31.);
     float chop = sn(w.xz * vec2(.012, .05)) - .5;
     u.y += (j - .5) * .03 + chop * .012; u.x += (k - .5) * .004;
@@ -154,9 +155,11 @@ scene.add(water);
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qs = new THREE.Scene(), qc = new THREE.Camera(); quad.frustumCulled = false; qs.add(quad);
 const pass = (u, f) => new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `precision highp float; varying vec2 u; ${f}` });
 const add = pass({ a: { value: null }, b: { value: null }, first: { value: 1 } }, 'uniform sampler2D a, b; uniform float first; void main(){ vec4 c = min(texture2D(a, u), 8.); gl_FragColor = c + (first > .5 ? vec4(0.) : texture2D(b, u)); }');
-const blur = pass({ a: { value: null }, d: { value: new THREE.Vector2() }, k: { value: 0 }, n: { value: 1 }, q: { value: 0 } }, 'uniform sampler2D a; uniform vec2 d; uniform float k, n, q; void main(){ float s = 0., t = 0.; for (int i = -20; i <= 20; i++){ float w = q > .5 ? exp(-float(i * i) * .0125) : exp(-abs(float(i)) * .16); float c = texture2D(a, u + d * float(i)).r / n; s += w * (k > .5 ? max(c - 1.05, 0.) : c); t += w; } gl_FragColor = vec4(s / t); }');
-const out = pass({ g3: { value: null }, halo: { value: 0 }, a: { value: null }, g: { value: null }, g2: { value: null }, gain: { value: 1.35 }, n: { value: 1 }, raw: { value: null }, mixn: { value: 1 }, boot: { value: 1 }, speed: { value: 0 }, vp: { value: new THREE.Vector2(.5, .5) }, flip: { value: 0 }, pa: { value: 0 }, pb: { value: 0 }, face: { value: new THREE.Matrix3() }, f: { value: rtF.texture }, res: { value: new THREE.Vector2() }, seed: common.seed },
-  `uniform sampler2D a, g, g2, g3, raw, f; uniform float halo, gain, n, mixn, boot, speed, flip, seed; uniform vec2 res, vp; uniform float pa, pb; uniform mat3 face;
+// what is bright enough to glow, taken once at a quarter of the size. Blurring the full picture directly cost 40 ms a frame on a MacBook
+const lit = pass({ a: { value: null }, n: { value: 1 }, px: { value: new THREE.Vector2() } }, 'uniform sampler2D a; uniform float n; uniform vec2 px; void main(){ float s = 0.; for (int i = 0; i < 16; i++) s += max(min(texture2D(a, u + (vec2(i % 4, i / 4) - 1.5) * px).r / n, 8.) - 1.05, 0.); gl_FragColor = vec4(s / 16.); }');
+const blur = pass({ a: { value: null }, d: { value: new THREE.Vector2() }, q: { value: 0 } }, 'uniform sampler2D a; uniform vec2 d; uniform float q; void main(){ float s = 0., t = 0.; for (int i = -20; i <= 20; i++){ float w = q > .5 ? exp(-float(i * i) * .0125) : exp(-abs(float(i)) * .16); s += w * texture2D(a, u + d * float(i)).r; t += w; } gl_FragColor = vec4(s / t); }');
+const out = pass({ g3: { value: null }, halo: { value: 0 }, a: { value: null }, g: { value: null }, g2: { value: null }, gain: { value: 1.35 }, n: { value: 1 }, boot: { value: 1 }, roof: { value: 0 }, speed: { value: 0 }, vp: { value: new THREE.Vector2(.5, .5) }, flip: { value: 0 }, pa: { value: 0 }, pb: { value: 0 }, face: { value: new THREE.Matrix3() }, f: { value: rtF.texture }, sky: { value: rtC.texture }, fire: { value: 0 }, res: { value: new THREE.Vector2() }, seed: { value: 1 } },
+  `uniform sampler2D a, g, g2, g3, f, sky; uniform float fire, roof, halo, gain, n, boot, speed, flip, seed; uniform vec2 res, vp; uniform float pa, pb; uniform mat3 face;
   float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   // the mesh gradient of the Sofia app icon: teal from the top right, pale sage on the left, charcoal underneath
   vec3 mesh(vec2 p){
@@ -174,19 +177,22 @@ const out = pass({ g3: { value: null }, halo: { value: 0 }, a: { value: null }, 
     if (id < 2.5) { vec3 k = vec3(.906, .886, .804), i = vec3(.012, .114, .184); return mix(mix(mix(k, mix(k, i, .52), smoothstep(0., .95, c)), i, word.x), mix(i, vec3(.965, .95, .89), c), word.z); }
     vec3 o = vec3(.945, .345, .125); vec3 b = c < .35 ? mix(o * .74, o, c / .35) : mix(o, vec3(1., .66, .38), (c - .35) / .65); vec3 m = icon(); return b * max(1. - word.x - word.y - word.z, 0.) + word.x * mix(b, vec3(1.), on) + m * (word.y * (.92 + .08 * on) + word.z * (.34 + .62 * smoothstep(.0, .9, c)));   // gear and ruler: the gradient runs down their sides too
   }
-  float read(vec2 p){ return mix(texture2D(raw, p).r, texture2D(a, p).r / n, mixn); }
+  float read(vec2 p){ return min(texture2D(a, p).r / n, 8.); }
   void main(){
     float c = 0.; vec2 dir = (u - vp) * speed; float j = h(gl_FragCoord.xy + seed);
     if (speed > .002) { for (int i = 0; i < 14; i++) c += read(u - dir * (float(i) + j) / 14.); c /= 14.; } else c = read(u);
+    c *= mix(1., -log(max(h(gl_FragCoord.xy + seed * vec2(7.31, 3.17)), 1e-3)), .3 * sqrt(1. - 1. / n));   // held shots average the speckle away: put back exactly what is missing, so the grain never comes and goes
     vec4 car = texture2D(f, u); c = c * (1. - car.a) + car.r;
     c += mix(texture2D(g, u).r * .5 + texture2D(g2, u).r * .5, texture2D(g3, u).r * 1.5, halo);
     c *= mix(1., mix(.4, 1., smoothstep(0., .34, u.y)), step(.5, pb));
+    c *= 1. - .85 * roof * smoothstep(.86, .97, u.y);                                  // on phones the city reaches the top, where the map credit is
     c = 1. - exp(-c * gain); c = pow(c, .86); c = smoothstep(.015, .97, c);
     float asp = res.x / res.y, s = u.x * asp + (1. - u.y) * 1.03;                      // same slant as the cut in the D
     float edge = boot * (asp + 1.2) - s;                                                // acquisition: the strip arrives left to right, coarse first
     if (boot < 1.) { float q = step(0., edge); float line = exp(-abs(edge) * 260.); c = c * q + line; }
     vec4 tag = texture2D(a, u) / n; vec3 word = vec3(tag.gb, 1. - tag.a) * (1. - car.a) + vec3(0., max(car.g, 0.), car.b); word.x = min(1., word.x + max(-car.g, 0.));
     vec3 col = see(step(0., flip * (asp + 1.1) - s) > .5 ? pb : pa, c, word);
+    if (fire > .5) col = 1. - (1. - clamp(col, 0., 1.)) * exp(-1.5 * texture2D(sky, u).rgb);
     col += (j - .5) * .035;
     gl_FragColor = vec4(col, 1.); }`);
 const draw = (m, rt) => { quad.material = m; R.setRenderTarget(rt); R.render(qs, qc); };
@@ -231,14 +237,30 @@ const pose = () => {
     cam.position.copy(l).add(arm); cam.position.y = Math.max(cam.position.y, low * .75, 3);
   }
   const i = Math.min(KEYS.length - 2, Math.floor(key)); cam.fov = lerp(KEYS[i][2], KEYS[i + 1][2], key - i) + 21 * nar * air; cam.up.set(0, 1, 0); cam.lookAt(l); cam.rotateZ(clamp(vel * 1.6, -.06, .06));
+  common.dull.value = orbit ? orbit.w : 0;                           // dims the city, and stops the ground shining like a mirror when facing the low sun
+  // Upright screens get lens compression: far back with a long lens, so the city stacks up behind the letters and the Sky Tower stands close and tall.
+  // The letters fill the width and sit just above the text.
+  let near = 2; common.haze.value = 0; const stack = out.uniforms.roof.value = ease(clamp((1 - cam.aspect) / .25)) * ease(clamp(Math.max(1 - key / 4, (key - 23.5) / 3.5)));
+  if (stack > 0) {
+    const D = 8000, tilt = .6, yaw = Math.atan2(-1800, 380), back = V3(Math.cos(yaw) * Math.cos(tilt), Math.sin(tilt), Math.sin(yaw) * Math.cos(tilt)), up = V3(-Math.cos(yaw) * Math.sin(tilt), Math.cos(tilt), -Math.sin(yaw) * Math.sin(tilt));
+    const right = V3(-Math.sin(yaw), 0, Math.cos(yaw)), mid = LETTERS.getCenter(V3()), ends = [LETTERS.min, LETTERS.max, V3(LETTERS.min.x, 0, LETTERS.max.z), V3(LETTERS.max.x, 0, LETTERS.min.z), RING].flatMap((p) => { const x = V3().copy(p).sub(mid).dot(right); return p === RING ? [x - RR, x + RR] : [x]; }), a = Math.min(...ends), b = Math.max(...ends);
+    const half = (b - a) / 2 / .93 / cam.aspect, c = mid.clone().addScaledVector(right, (a + b) / 2); c.addScaledVector(up, half * clamp((H - 215 - W * .14) / H * 2 - 1, 0, .5)); const goal = back.multiplyScalar(D).add(c).add(V3(sx * -90, sy * 60, 0)), d0 = cam.position.distanceTo(mid), d1 = goal.distanceTo(mid), t0 = Math.tan(cam.fov * Math.PI / 360);
+    cam.position.lerp(goal, clamp((d0 * (d1 / d0) ** stack - d0) / (d1 - d0))); l.lerp(c, stack); cam.fov = 2 * Math.atan(t0 * (half / D / t0) ** stack) * 180 / Math.PI;   // distance and lens change in step, so the letters never shrink on the way in
+    near = lerp(2, 3000, stack ** 4); common.haze.value = Math.max(0, cam.position.distanceTo(mid) - 1000) * stack; cam.up.set(0, 1, 0); cam.lookAt(l); cam.rotateZ(clamp(vel * 1.6, -.06, .06));
+  }
+  if (orbit) {                                                       // the fireworks: out to a distance, once round the Sky Tower, and back exactly where it was
+    const { w, a } = orbit, c = V3(TOWER.x, 0, TOWER.z), arm = cam.position.clone().sub(c), tallness = Math.max(0, 1 - cam.aspect), az = Math.atan2(arm.z, arm.x) + a - swing.x * .5 * w, d = lerp(Math.hypot(arm.x, arm.z), 1000 + 250 * tallness, w);
+    cam.position.set(c.x + Math.cos(az) * d, lerp(arm.y, 330, w), c.z + Math.sin(az) * d); cam.fov = lerp(cam.fov, 48 + 16 * tallness, w); cam.up.set(0, 1, 0); cam.lookAt(l.clone().sub(c).applyAxisAngle(V3(0, 1, 0), -a).add(c).lerp(V3(c.x, 245, c.z), w));
+  }
+  out.uniforms.roof.value *= 1 - dive;
   if (dive > 0) {                                                    // straight down on the water in front of the letters, panning as the text scrolls
     const e = ease(dive), D = 4600, fov = 2 * Math.atan(overWater() * H / 2 / D) * 180 / Math.PI, mpp = overWater();   // a long lens, so the T sits square in its ring
     cam.position.lerpVectors(cam.position, V3(70 + sx * 14, D, -372 - mpp * (H / 2 + deepScroll) + sy * 10), e); cam.quaternion.slerp(new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), Math.PI).multiply(new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), -Math.PI / 2)), e); cam.fov = lerp(cam.fov, fov, e);
-  } cam.near = lerp(2, 900, dive ** 3); fxu.nf.value.x = cam.near; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  } if (orbit) { near = lerp(near, 60, orbit.w); common.haze.value *= 1 - orbit.w; } cam.near = lerp(near, 900, dive ** 3); fxu.nf.value.x = cam.near; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
 };
 const most = () => (live < 1 ? 72 : 256);                            // a weaker GPU settles sooner, so the cars stay smooth
-let res = 1, live = 1, slow = 0;                                     // live = what this GPU can fly at
-const size = () => { const d = Math.min(devicePixelRatio, 2, Math.sqrt(4.6e6 / (innerWidth * innerHeight))) * res; W = innerWidth; H = innerHeight; R.setPixelRatio(d); R.setSize(W, H, false); const w = R.domElement.width, h = R.domElement.height; [rtA, rtF, ...sum].forEach((t) => t.setSize(w, h)); rtR.setSize(w >> 1, h >> 1); glow.forEach((t) => t.setSize(w >> 2, h >> 2)); cam.aspect = W / H; out.uniforms.res.value.set(w, h); water.material.uniforms.res.value.set(w, h); dirty = true; };
+let res = 1, live = 1, slow = 0, late = false;                                     // live = what this GPU can fly at
+const size = () => { const d = Math.min(devicePixelRatio, 2, Math.sqrt(4.6e6 / (innerWidth * innerHeight))) * res; W = innerWidth; H = innerHeight; R.setPixelRatio(d); R.setSize(W, H, false); const w = R.domElement.width, h = R.domElement.height; [rtA, rtF, rtC, ...sum].forEach((t) => t.setSize(w, h)); rtR.setSize(w >> 1, h >> 1); glow.forEach((t) => t.setSize(w >> 2, h >> 2)); cam.aspect = W / H; out.uniforms.res.value.set(w, h); water.material.uniforms.res.value.set(w, h); dirty = true; };
 addEventListener('resize', size); size();
 /* ---- checkpoints: each stop pulls you in. A nudge only leans the camera and it springs back; a real push breaks free and flies the whole leg ---- */
 const NEED = 340, LEAN = .012, stopAt = (n) => Math.floor(n / 4) + STOPS[((n % 4) + 4) % 4];
@@ -248,8 +270,18 @@ let station = START, flight = null, pull = 0, lean = 0, held = false, force = nu
 const glide = (x, tour) => { const a = x ** (tour ? 1.45 : 1.9), b = (1 - x) ** (tour ? 1.6 : 2.5);   // the harbour tour doesn't rush its middle, where Devonport is
   return a / (a + b); };
 const top = () => station % 4 === 0;                                  // the loop only runs forwards: Sofia leads on to DRNDT, but DRNDT is the top of the page
+// The camera's part in the fireworks. Any push, click or Escape sends it home early
+const ORBIT = 14; let orbit = null;
+const tour = (dt) => {
+  if (!orbit || paused) return; orbit.t += dt; const u = clamp(orbit.t / (orbit.home ? 1.8 : ORBIT));
+  if (orbit.home) { const e = ease(u); orbit.w = orbit.home.w * (1 - e); orbit.a = lerp(orbit.home.a, orbit.home.a > Math.PI ? Math.PI * 2 : 0, e); }
+  else { orbit.w = ease(clamp(orbit.t / 3)) * ease(clamp((ORBIT - orbit.t) / 3)); orbit.a = Math.PI * 2 * lerp(u, ease(u), .6); }
+  dirty = true; if (u === 1) { orbit = null; root.classList.remove('party'); }
+};
+const celebrate = () => { party.fire(clock); orbit = { t: 0, w: 0, a: 0, home: null }; root.classList.add('party'); };
+const homeward = () => { if (orbit && !orbit.home) { orbit.home = { w: orbit.w, a: orbit.a }; orbit.t = 0; } };
 function fly(n) {
-  if (flight || n === station || top() && n < station) return; const legs = Math.abs(n - station); document.querySelector('.fan:popover-open')?.hidePopover();
+  if (flight || n === station || top() && n < station) return; homeward(); const legs = Math.abs(n - station); document.querySelector('.fan:popover-open')?.hidePopover();
   flight = { from: prog, to: stopAt(n), n, t: 0, d: legs === 1 ? [3, 2.7, 3, 6][((Math.min(n, station) % 4) + 4) % 4] : 2.4 + legs * 1.3 }; pull = 0; calm = false; settle = performance.now() + 700; dirty = true;
 }
 function shove(d) { if (flight) return; pull = clamp(pull + d, top() ? 0 : -NEED, NEED); if (Math.abs(pull) >= NEED) fly(station + Math.sign(pull)); }
@@ -280,7 +312,7 @@ addEventListener('touchstart', (e) => { ty = loose(e) ? e.touches[0].clientY : n
 addEventListener('touchmove', (e) => { if (ty === null || !loose(e)) return; e.preventDefault(); const y = e.touches[0].clientY; shove((ty - y) * 3); ty = flight ? null : y; }, { passive: false });
 for (const n of ['touchend', 'touchcancel']) addEventListener(n, () => { held = false; ty = null; });
 addEventListener('keydown', (e) => {
-  if (busy() || e.metaKey || e.ctrlKey || e.altKey || e.key === ' ' && e.target.closest?.('a,button')) return; const base = Math.floor(station / 4) * 4;
+  if (e.key === 'Escape') homeward(); if (busy() || e.metaKey || e.ctrlKey || e.altKey || e.key === ' ' && e.target.closest?.('a,button')) return; const base = Math.floor(station / 4) * 4;
   const n = { ArrowDown: station + 1, PageDown: station + 1, ' ': station + (e.shiftKey ? -1 : 1), ArrowUp: station - 1, PageUp: station - 1, Home: base, End: base + 3 }[e.key]; if (n === undefined) return; e.preventDefault(); if (!e.repeat) fly(n);
 });
 function travel(dt) {
@@ -328,19 +360,20 @@ wake.material.vertexShader = wake.material.vertexShader.replace('void main(){', 
 // the beacon: light standing on the hoop, with a slow pulse climbing it
 const beam = new THREE.Mesh(new THREE.CylinderGeometry(RR, RR, 520, 128, 1, true).translate(RING.x, RING.y + 262, RING.z), glowMat('void main(){ hide(); float h = u.y, e = 1. - abs(dot(normalize(vec3(w.x - (HX), 0., w.z - (HZ))), normalize(vec3(eye.x - w.x, 0., eye.z - w.z)))); float p = fract(time * .22), ringp = exp(-pow((h - p) * 26., 2.)) * (1. - p); gl_FragColor = vec4(amp * (pow(1. - h, 4.) * (.07 + .22 * e * e) + ringp * (.10 + .5 * e * e)), 0., 0., 0.); }'.replace('HX', RING.x.toFixed(2)).replace('HZ', RING.z.toFixed(2)))); live3d.add(beam);
 // the harbour seen from straight above: long swells crossing each other, always moving
-const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 14000).rotateX(-Math.PI / 2).translate(0, 2.6, -4000), new THREE.ShaderMaterial({ uniforms: { ...fxu, hoop: common.hoop, amp: { value: 0 }, unit: { value: 1 } }, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 14000).rotateX(-Math.PI / 2).translate(0, 2.6, -4000), new THREE.ShaderMaterial({ uniforms: { ...fxu, hoop: common.hoop, amp: { value: 0 }, land: { value: 0 }, unit: { value: 1 } }, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   vertexShader: 'varying vec3 w; void main(){ w = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
-  fragmentShader: `precision highp float; varying vec3 w; uniform float time, amp, unit; uniform vec4 hoop; uniform mat4 mk; uniform sampler2D sk; ${occl}
+  fragmentShader: `precision highp float; varying vec3 w; uniform float time, amp, unit, land; uniform vec3 eye; uniform vec4 hoop; uniform mat4 mk; uniform sampler2D sk; ${occl}
   float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float sn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6. - 15.) + 10.); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
   float swell(vec2 p){ float s = 0., a = 1., f = 1.; vec2 warp = vec2(sn(p * .31 + time * .03), sn(p * .31 + 40. - time * .025)) * 5.; for (int i = 0; i < 5; i++) { float r = .5 + float(i) * 1.17 * (mod(float(i), 2.) * 2. - 1.) * .45; vec2 d = vec2(sin(r), cos(r)); float x = dot(p, d) * f + time * .62 * sqrt(f) + dot(warp, d.yx) * (.7 + .3 * f) + sn(p * f * .5 + float(i) * 7.) * 2.2; s += a * exp(sin(x) - 1.); a *= .46; f *= 1.66; } return s; }
   void main(){ if (lin(gl_FragCoord.z) > lin(texture2D(dep, gl_FragCoord.xy / res).r) + (w.x < hoop.x && distance(w.xz, hoop.xz) > hoop.w + 5. ? 40. : distance(w.xz, hoop.xz) < hoop.w - 5. ? 14. : .8) + (1. - amp) * 12.) discard;   // open water all round the T, no wharf
+    float high = eye.y + (w.y - eye.y) * lin(texture2D(dep, gl_FragCoord.xy / res).r) / lin(gl_FragCoord.z), on = amp * mix(1., land, smoothstep(.6, 1.4, high));   // the streets only go under once the city is leaving the picture
     vec2 p = w.xz / (25. * unit); float e = .05, a = swell(p), gx = (swell(p + vec2(e, 0.)) - a) / e, gz = (swell(p + vec2(0., e)) - a) / e;
     vec4 q = mk * vec4(w, 1.); vec3 c = q.xyz / q.w * .5 + .5; float lit = (c.x < 0. || c.y < 0. || c.x > 1. || c.y > 1.) ? 1. : step(c.z - .0009, texture2D(sk, c.xy).r);
     float s = dot(vec2(gx, gz), vec2(-.86, .5)), wide = .45 + .75 * sn(w.xz / 340. + time * .02);
     float shore = mix(.55, 1., smoothstep(-900., -650., w.z)), up = smoothstep(-.35, 1.25, s); float l = (.010 + .085 * up * up + .19 * pow(up, 6.)) * wide * shore * mix(.15, 1., lit);
     l += (.17 + .20 * clamp(s, 0., 1.)) / (1. + pow((length(w.xz - hoop.xz) - hoop.w) / 30., 2.));
-    gl_FragColor = vec4(l * amp, 0., 0., amp); }` })); sea.renderOrder = -2; live3d.add(sea);
+    gl_FragColor = vec4(l * on, 0., 0., on); }` })); sea.renderOrder = -2; live3d.add(sea);
 // Sofia at work: the gear moves on by one tooth, sheds a drop of oil, and the ring it sends out reads the city window by window
 sofiaGeo.computeBoundingBox(); const SFACE = sofiaGeo.boundingBox.max.z - SGATE.z;   // where the front of the letters is
 const GEAR = (() => { const box = new THREE.Box2().setFromPoints(svg.parse(`<svg>${shapes.sofia.map((d) => `<path d="${d}"/>`).join('')}</svg>`).paths.flatMap((p) => p.subPaths.flatMap((s) => s.getPoints(4)))), k = SW / (box.max.x - box.min.x), c = V3((302 - (box.min.x + box.max.x) / 2) * k, (box.max.y - 162) * k, 0);   // 302, 162: the axle in the drawing
@@ -361,6 +394,7 @@ const wave = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
     float crest = exp(-pow(back / (4. + rad * .012), 2.)), ring2 = exp(-pow((back - 46.) / 7., 2.)) * .35;
     vec2 col = abs(N.y) > .6 ? floor(w.xz / 9.) : vec2(floor(dot(w.xz, vec2(-N.z, N.x)) / 5.2 + .37), floor(w.y / 4.2 + .37)); float far = clamp(length(fwidth(w)) / 4., 0., 1.), k = h(vec3(col, floor(N.x * 4. + .5) + 3.)), lit = back > 0. ? mix(step(abs(N.y) > .6 ? .965 : .80, k), abs(N.y) > .6 ? .03 : .18, far) * exp(-back / (45. + 130. * fract(k * 17.))) : 0.;
     float calm = mix(.25, 1., max(smoothstep(.12, .34, u.y * .5 + .5), smoothstep(-.05, .15, u.x))), a = amp * calm * (crest + ring2), b = amp * calm * lit; gl_FragColor = vec4(a * .8 + b * .8, -(a * .55 + b * .62), 0., 0.); }` })); wave.frustumCulled = false; wave.renderOrder = -3; live3d.add(wave);
+const party = fireworks({ foot: TOWER, shared: fxu, occl, cam, height: () => rtF.height });
 const TOOTH = Math.PI / 4, BEAT = 6.4;
 function sofiaFx() {
   const on = key > 19.2 && key < 22.4; gear.visible = key > 16 && key < 22.4; if (!on) since = clock - .2;
@@ -381,11 +415,13 @@ function fx(dt) {
     p.x += g.z * x; p.z -= g.x * x; p.y += .12; qt.setFromAxisAngle(cam.up, Math.atan2(g.x, g.z) + Math.cos(clock * .9 + c.w) * .012); m4.compose(p, qt, on ? ONE : V3(0, 0, 0)); cars.setMatrixAt(i, m4); shade.setMatrixAt(i, m4); wake.setMatrixAt(i, still ? m4.clone().scale(V3(0, 0, 0)) : m4);
   });
   for (const m of [cars, shade, wake]) { m.instanceMatrix.needsUpdate = true; m.visible = key > 3 && key < 11.6; } beam.visible = (key < 5 || key > 22) && dive < .98; beam.material.uniforms.amp.value = 1 - dive;
-  sofiaFx(); sea.visible = dive > .01; sea.material.uniforms.unit.value = overWater(); sea.material.uniforms.amp.value = ease(clamp(dive * 1.4));
-  R.setRenderTarget(rtF); R.setClearColor(0, 0); R.clear(); R.render(live3d, cam); R.setClearColor(0, 1);
+  sofiaFx(); party.step(clock, key < 5 || key > 22 || !!orbit); sea.visible = dive > .01; sea.material.uniforms.unit.value = overWater(); sea.material.uniforms.amp.value = ease(clamp(dive * 1.4)); sea.material.uniforms.land.value = ease(clamp((dive - .74) / .2));
+  R.setRenderTarget(rtF); R.setClearColor(0, 0); R.clear(); R.render(live3d, cam); if (party.group.visible) { R.setRenderTarget(rtC); R.clear(); R.render(party.group, cam); } R.setClearColor(0, 1); out.uniforms.fire.value = party.group.visible ? 1 : 0;   // fireworks are in colour, so they get a picture of their own
 }
 
-function look() { north.visible = key > 17 && key < 26.6 && !dive; parked.visible = key > 9.4 && key < 17.5; sofia.visible = key > 16 && key < 22.4; sign.visible = key > 9.9 && key < 22.4;                                                  // one look of the sensor
+// The running total of looks. While moving there is only one look, so it is shown straight from the sensor and nothing is added up
+const gather = (first) => { add.uniforms.a.value = rtA.texture; add.uniforms.b.value = sum[0].texture; add.uniforms.first.value = first ? 1 : 0; draw(add, sum[1]); sum.reverse(); }, seen = () => (looks === 1 ? rtA : sum[0]).texture;
+function look() { if (looks === 1) gather(true); north.visible = (key > 17 && key < 26.6 || !!orbit) && !dive; parked.visible = key > 9.4 && key < 17.5; sofia.visible = key > 16 && key < 22.4; sign.visible = key > 9.9 && key < 22.4;                                                  // one look of the sensor
   const i = looks + 1, jx = hal(i, 2) - .5, jy = hal(i, 3) - .5, w = rtA.width, h = rtA.height;
   common.seed.value = (frame++ % 997) + 1; common.eye.value.copy(cam.position);
   const k = KEY.clone().lerp(KEY2, clamp((key - 4) * .7)).lerp(KEY3, clamp((key - 16.5) * .8)).lerp(KEY, clamp((key - 21.5) / 3)).normalize(), sp = dive ? .006 : still || looks ? .045 : 0; k.x += (hal(i, 5) - .5) * sp; k.y += (hal(i, 7) - .5) * sp; aim(lights[0], k.normalize());
@@ -393,25 +429,31 @@ function look() { north.visible = key > 17 && key < 26.6 && !dive; parked.visibl
   common.integ.value = looks ? 1 : 0; water.visible = false; scene.overrideMaterial = flat;
   for (const L of looks ? lights : [lights[0]]) { R.setRenderTarget(L.rt); R.clear(); R.render(scene, L.cam); }
   scene.overrideMaterial = null;
-  if (cam.position.z < 250 || key > 17.5) {                                        // the harbour is a mirror: draw the view from under it
+  if (cam.position.z < 250 || key > 17.5 || orbit) {                                        // the harbour is a mirror: draw the view from under it
     mir.copy(cam); const m = new THREE.Matrix4().makeScale(1, -1, 1); mir.matrixAutoUpdate = false; mir.matrixWorldInverse.copy(cam.matrixWorldInverse).multiply(m); mir.projectionMatrix.copy(cam.projectionMatrix);
     common.clip.value = 1; R.setRenderTarget(rtR); R.setClearColor(0, 1); R.clear(); mir.matrixWorldAutoUpdate = false; common.eye.value.y *= -1; R.render(scene, mir); common.eye.value.y *= -1; common.clip.value = 0;
   }
   water.visible = true; cam.setViewOffset(w, h, jx, jy, w, h);
   R.setRenderTarget(rtA); R.setClearColor(0, 1); R.clear(); R.render(scene, cam); cam.clearViewOffset();
-  add.uniforms.a.value = rtA.texture; add.uniforms.b.value = sum[0].texture; add.uniforms.first.value = looks ? 0 : 1; draw(add, sum[1]); sum.reverse(); looks++;
+  if (looks) gather(false); looks++;
 }
 function show(now, fresh) {
   const boot = still ? 1 : clamp((now - t0 - 150) / 1500), p = V3().copy(cam.position).add(cam.getWorldDirection(V3()).multiplyScalar(100)).project(cam);
   // the front plane of the Sofia mark as the camera sees it, so its gradient sticks to the metal
   const m = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, fz = SGATE.z + SFACE, col = (x, y, z, w) => [0, 1, 3].map((i) => m[i] * x + m[i + 4] * y + m[i + 8] * z + m[i + 12] * w), [X, Y, O] = [col(1, 0, 0, 0), col(0, 1, 0, 0), col(SGATE.x, SGATE.y, fz, 1)];
   out.uniforms.face.value.set(X[0], Y[0], O[0], X[1], Y[1], O[1], X[2], Y[2], O[2]).invert();
-  const o = out.uniforms; o.gain.value = lerp(2.1, 1.35, clamp(Math.min(key / 6, (HOME - key) / 3))); o.a.value = sum[0].texture; o.raw.value = rtA.texture; o.n.value = looks; o.mixn.value = 1; o.speed.value = clamp(Math.abs(vel) * 1.3, 0, .16) * (1 - .9 * clamp(Math.min((key - 22.4) * 1.5, (25.9 - key) * 1.5)));   // Devonport and Rangitoto stay sharp o.vp.value.set(p.x * .5 + .5, p.y * .5 + .5); o.boot.value = boot;
+  const o = out.uniforms; if (!still && !paused) o.seed.value = o.seed.value % 997 + 1; o.gain.value = lerp(2.1, 1.35, clamp(Math.min(key / 6, (HOME - key) / 3))); o.a.value = seen(); o.n.value = looks; o.speed.value = clamp(Math.abs(vel) * 1.3, 0, .16) * (1 - .9 * clamp(Math.min((key - 22.4) * 1.5, (25.9 - key) * 1.5)));   // Devonport and Rangitoto stay sharp
+  o.vp.value.set(p.x * .5 + .5, p.y * .5 + .5); o.boot.value = boot;
   o.pa.value = o.pb.value = 0; o.flip.value = 1; let was = 0; for (const [a, b, c] of WIPES) if (at() > a) { o.pa.value = was; o.pb.value = was = c; o.flip.value = still ? 1 : clamp((at() - a) / (b - a)); }
-  if (fresh) { const b = blur.uniforms; b.a.value = sum[0].texture; b.n.value = looks; b.k.value = 1; b.d.value.set(1.6 / glow[0].width, 0); draw(blur, glow[0]); b.d.value.set(0, 1.6 / glow[1].height); draw(blur, glow[1]); if (looks > 1 && looks < 14) { /* the first few sky samples are too uneven to glow from: keep the halo of the moving shot */ } else {
-    b.q.value = 1;   // round halo: a tight blur first so the thin hoop leaves no stripes, then the wide one
-    const w = glow[2].width, h = glow[2].height; [[sum[0], .28, 0], [glow[2], 0, .28], [glow[3], 1.9, 0], [glow[2], 0, 1.9]].forEach(([from, x, y], i) => { b.a.value = from.texture; b.d.value.set(x / w, y / h); draw(blur, glow[2 + i % 2]); b.n.value = 1; b.k.value = 0; }); b.q.value = 0; } }
-  o.g.value = glow[0].texture; o.g2.value = glow[1].texture; o.g3.value = glow[3].texture; o.halo.value = clamp(Math.max(dive * 2, 1.6 - key / 3, (key - 23.4) / 2));   // streaks in the streets, a round halo over the harbour
+  const halo = o.halo.value = clamp(Math.max(dive * 2, 1.6 - key / 3, (key - 23.4) / 2));   // streaks in the streets, a round halo over the harbour
+  if (fresh) {
+    const { width: w, height: h } = glow[0], smear = (from, to, x, y, q) => { const b = blur.uniforms; b.a.value = from.texture; b.d.value.set(x / w, y / h); b.q.value = q; draw(blur, to); };
+    lit.uniforms.a.value = seen(); lit.uniforms.n.value = looks; lit.uniforms.px.value.set(1 / sum[0].width, 1 / sum[0].height); draw(lit, glow[4]);
+    if (halo < 1) { smear(glow[4], glow[0], 1.6, 0, 0); smear(glow[0], glow[1], 0, 1.6, 0); }
+    if (halo > 0 && !(looks > 1 && looks < 14)) {   // the first few sky samples are too uneven for a halo: keep the one of the moving shot. A tight blur first so the thin hoop leaves no stripes, then the wide one
+      smear(glow[4], glow[2], .28, 0, 1); smear(glow[2], glow[3], 0, .28, 1); smear(glow[3], glow[2], 1.9, 0, 1); smear(glow[2], glow[3], 0, 1.9, 1); }
+  }
+  o.g.value = glow[0].texture; o.g2.value = glow[1].texture; o.g3.value = glow[3].texture;
   draw(out, null); return boot;
 }
 
@@ -423,16 +465,22 @@ const CH = 9.6;   // one character of 16px IBM Plex Mono
 const PING = [['b', GATE, '#6f9dff', 'DORD'], ['v', VGATE, '#e7e2cd', 'Vantage'], ['s', V3(-392, 40, 740), '#ff6a2b', 'Sofia']].map(([id, at, col, name], i) => {
   const el = document.createElementNS('http://www.w3.org/2000/svg', 'a'), top = [90, 230, innerWidth < 700 ? 60 : 170][i]; el.setAttribute('href', `#${id}`); el.setAttribute('aria-label', `Fly to ${name}`); el.style.color = col;
   el.innerHTML = `<rect x="-8" y="-28" width="${name.length * CH + 26}" height="44" fill="transparent"/><path class="beam"/><g class="rings"><ellipse/><ellipse/><ellipse/></g><path class="dot" d="M0 -5L5 0L0 5L-5 0Z"/><text class="nm" x="12" y="5">${name}</text>`;
-  $('#pings').prepend(el); el.addEventListener('click', (e) => { e.preventDefault(); to(i + 1); }); return { el, at, top, w: name.length * CH, k: [9, 15, 21][i], beam: el.querySelector('.beam'), rings: [...el.querySelectorAll('ellipse')], dot: [...el.querySelectorAll('.dot,.nm,rect')] };
+  $('#pings').prepend(el); el.addEventListener('click', (e) => { e.preventDefault(); if (nearTower(e.clientX, e.clientY, 11) /* on a phone the names lie across the tower */) celebrate(); else to(i + 1); }); return { el, at, top, w: name.length * CH, long: name.length * CH, k: [9, 15, 21][i], beam: el.querySelector('.beam'), rings: [...el.querySelectorAll('ellipse')], dot: [...el.querySelectorAll('.dot,.nm,rect')] };
 });
+// The Sky Tower has a secret. It is thin from the harbour, so anything close to it on screen counts
+const nearTower = (x, y, reach = 20) => { if (still || paused || flight || orbit || dive > 0 || busy() || !(key < .5 || key > HOME - .5)) return false;
+  const [a, b] = [TOWER.y, 328].map((h) => { const p = V3(TOWER.x, h, TOWER.z).project(cam); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; }), t = clamp(((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2));
+  return Math.hypot(x - lerp(a[0], b[0], t), y - lerp(a[1], b[1], t)) < Math.max(reach, Math.abs(b[1] - a[1]) * .05); };
 // Clicking the letters opens their About. A click that only closes the contact menu doesn't count
 { let menu = false; addEventListener('pointerdown', () => { menu = !!$('.fan:popover-open'); }, true);
-  addEventListener('click', (e) => { if (menu || dragged || flight || key > .5 || busy() || e.target.closest('a,button,dialog')) return; ray.setFromCamera({ x: e.clientX / W * 2 - 1, y: 1 - e.clientY / H * 2 }, cam); if (ray.ray.intersectsBox(LETTERS)) $('[data-about=drndt]').click(); }); }
+  addEventListener('click', (e) => { if (menu || dragged || busy() || e.target.closest('a,button,dialog')) return; if (orbit) return homeward(); if (nearTower(e.clientX, e.clientY)) return celebrate(); if (flight || key > .5) return; ray.setFromCamera({ x: e.clientX / W * 2 - 1, y: 1 - e.clientY / H * 2 }, cam); if (ray.ray.intersectsBox(LETTERS)) $('[data-about=drndt]').click(); }); }
 const to = (i) => fly(Math.floor(station / 4) * 4 + i);
+let small = null;
 function pings(now) {
+  if (small !== W < 700) { small = W < 700; for (const p of PING) { const r = p.el.querySelector('rect'); p.w = small ? 0 : p.long; r.setAttribute('x', small ? -20 : -8); r.setAttribute('width', small ? 40 : p.long + 26); } }   // phones only get the pings: the names would cover the tower
   for (const p of PING) {
     const near = p.at.distanceTo(cam.position), show = near > (p.k === 21 ? 900 : 90) && (key > 25.5 || key < p.k - .4) && !(key > 4 && key < 25 && p.k === 21) && !(p.k === 15 && key > 7 && key < 9.7), a = p.at.clone().project(cam), b = p.at.clone().setY(p.at.y + p.top * clamp(near / 700, .25, 1)).project(cam), vis = show && dive < .02 && a.z < 1 && Math.abs(a.x) < 1.1 && b.y < 1.1; p.el.style.display = vis ? '' : 'none'; p.tag = null; if (!vis) continue;
-    const X = (a.x + 1) / 2 * W, Y = (1 - a.y) / 2 * H, T = Math.max(40, (1 - b.y) / 2 * H), e = p.at.clone().add(V3(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar(110 * clamp(near / 1500, .12, 1))).project(cam), rx = Math.abs(e.x - a.x) / 2 * W, tilt = clamp(Math.abs(cam.getWorldDirection(V3()).y) * 1.05, .16, 1);
+    const X = (a.x + 1) / 2 * W, Y = (1 - a.y) / 2 * H, T = Math.max(40, (1 - b.y) / 2 * H), e = p.at.clone().add(V3(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar((small ? 45 : 110) * clamp(near / 1500, .12, 1))).project(cam), rx = Math.abs(e.x - a.x) / 2 * W, tilt = clamp(Math.abs(cam.getWorldDirection(V3()).y) * 1.05, .16, 1);
     p.tag = [X - 14, T - 16, X + p.w + 22, T + 14]; p.beam.setAttribute('d', `M${X} ${Y}V${T + 5}`); p.dot.forEach((d) => { d.style.translate = `${X}px ${T}px`; });
     p.rings.forEach((r, i) => { const t = still ? (i + 1) / 3 : ((now - idle) / 2600 + i / 3 + p.k * .13) % 1, s = 1 - (1 - t) ** 2.4; r.setAttribute('cx', X); r.setAttribute('cy', Y); r.setAttribute('rx', rx * s); r.setAttribute('ry', rx * s * tilt); r.style.opacity = (1 - t) * .9; });
   }
@@ -441,7 +489,8 @@ const pick = (e) => { over = !!e.target.closest?.('a,button,dialog'); if (over) 
 addEventListener('pointermove', pick); addEventListener('pointerdown', pick);
 let pointed = false, over = false; addEventListener('pointermove', () => { pointed = true; }, { once: true }); addEventListener('pointerdown', () => { pointed = true; }, { once: true });
 function track() {
-  hit = null; if (!pointed || over || dragged && grab || dive > 0 || key > 2.2 && key < 26.5 || Math.abs(vel) > .02) { box.classList.remove('on'); root.classList.remove('point'); $('#pings').classList.remove('dim'); return; }
+  const spire = pointed && !over && !grab && nearTower((mx + 1) / 2 * W, (1 - my) / 2 * H); root.classList.toggle('spire', spire);
+  hit = null; if (party.group.visible || !pointed || over || dragged && grab || dive > 0 || key > 2.2 && key < 26.5 || Math.abs(vel) > .02) { box.classList.remove('on'); root.classList.remove('point'); $('#pings').classList.toggle('dim', party.group.visible); return; }
   ray.setFromCamera({ x: mx, y: my }, cam); let best = 1e9; const at = V3();
   for (const o of names) if (ray.ray.intersectBox(o.b, at)) { const d = at.distanceTo(ray.ray.origin); if (d < best) { best = d; hit = o; } }
   box.classList.toggle('on', !!hit); root.classList.toggle('point', hit?.b === LETTERS); $('#pings').classList.toggle('dim', !!hit); if (!hit) return;
@@ -498,25 +547,26 @@ function step(now) {
   const before = prog; prog = travel(dt); const was = dive; dive = still ? +deep : clamp(dive + (deep ? dt / 3 : -dt / 1.9)); const dove = dive !== was;
   vel = lerp(vel, dt ? (prog - before) / dt : 0, .3); if (Math.abs(vel) < .0005) vel = 0;
   const ax = still || paused ? sx : mx, ay = still || paused ? sy : my, k = 1 - Math.exp(-dt * 3); const px = sx, py = sy; sx = lerp(sx, ax, k); sy = lerp(sy, ay, k); if (Math.abs(sx - ax) < .002) sx = ax; if (Math.abs(sy - ay) < .002) sy = ay;
-  const hung = swing.x + swing.y * 7; spring(dt); const moved = hung !== swing.x + swing.y * 7 || prog !== before || px !== sx || py !== sy || dirty || dove; if (moved) { looks = 0; dirty = false; }
+  tour(dt); const hung = swing.x + swing.y * 7; spring(dt); const moved = hung !== swing.x + swing.y * 7 || prog !== before || px !== sx || py !== sy || dirty || dove; if (moved) { looks = 0; dirty = false; }
   const s = at(), stop = STOPS.findIndex((x, i) => i && s > x - .03 && s < x + .036); root.classList.toggle('fly', s > .016 && s < .984); hint.style.setProperty('--pull', Math.abs(pull) / NEED);
   const next = flight ? -1 : ((station % 4) + 4) % 4; if (hint.dataset.next != next) hint.dataset.next = next; ['b', 'v', 's'].forEach((c, i) => root.classList.toggle(`at-${c}`, stop === i + 1));
   if (!Q.has('manual')) {
-    if (moved) { if (dt > .028) { if (++slow > 14 && live > .45) { live = live > .9 ? .7 : .45; slow = 0; } } else slow = Math.max(0, slow - 1); }   // drop resolution, never frames
+    if (moved) { if (late && dt > .028) { if (++slow > 14 && live > .45) { live = live > .9 ? .7 : .45; slow = 0; } } else slow = Math.max(0, slow - 1); }   // drop resolution, never frames
     if (live !== res) { res = live; size(); dirty = false; looks = 0; }   // one size for flying and resting: rebuilding the buffers at every start and stop is a freeze
   }
   if (moved || !frame) pose(); if (dove || deep && dive < 1) rise();
   const fresh = looks < most(); if (fresh) look();
   fx(dt); const boot = show(now, fresh); track(); pings(now); return boot;
 }
-window.sensor = { SFACE, swing, tick(dt) { return prog = travel(dt); }, set dive(v) { deep = !!v; dive = v; dirty = true; }, get dive() { return dive; }, path: (k) => eyeP.getPoint(k / HOME).toArray(), RING, RR, common, cam, set clock(v) { clock = v; }, go(p) { force = prog = p; dirty = true; }, get station() { return station; }, get pull() { return pull; }, get flying() { return !!flight; }, step, looks: () => looks, get prog() { return prog; } };
+window.sensor = { SFACE, get orbit() { return orbit; }, celebrate, party, get clock() { return clock; }, swing, tick(dt) { return prog = travel(dt); }, set dive(v) { deep = !!v; dive = v; dirty = true; }, get dive() { return dive; }, path: (k) => eyeP.getPoint(k / HOME).toArray(), RING, RR, common, cam, set clock(v) { clock = v; }, go(p) { force = prog = p; dirty = true; }, get station() { return station; }, get pull() { return pull; }, get flying() { return !!flight; }, step, looks: () => looks, get prog() { return prog; } };
 // Everything is drawn once, small and unseen, before the first frame: shaders compile and the city goes to the GPU here, not halfway through a flight
 const warm = async () => {
   const v = $('#v'), all = [], next = () => new Promise((ok) => { requestAnimationFrame(ok); setTimeout(ok, 200); }); v.style.opacity = 0; res = .15; size();
   for (const s of [scene, live3d]) s.traverse((o) => { if (o.frustumCulled) { all.push(o); o.frustumCulled = false; } });
   for (const [p, d] of [[0, 0], [STOPS[1], 0], [STOPS[2], 0], [STOPS[3], 0], [0, 1]]) {
     await next(); prog = p; dive = d; looks = 0; pose(); for (let i = 0; i < 2; i++) look();
-    fx(0); const seen = [oil, wave].map((o) => o.visible); if (p === STOPS[3]) { oil.visible = wave.visible = true; R.setRenderTarget(rtF); R.render(live3d, cam); [oil.visible, wave.visible] = seen; } looks = 14; show(performance.now(), true);
+    fx(0); const seen = [oil, wave].map((o) => o.visible); if (p === STOPS[3]) { oil.visible = wave.visible = true; R.setRenderTarget(rtF); R.render(live3d, cam); [oil.visible, wave.visible] = seen; }
+    if (!p && !d) { party.step(0, true, true); R.setRenderTarget(rtC); R.render(party.group, cam); party.step(0, true); } looks = 14; show(performance.now(), true);
   }
   for (const o of all) o.frustumCulled = true;
   prog = stopAt(START); dive = vel = 0; res = live; size(); looks = 0; dirty = true; last = performance.now(); t0 = START ? -1e9 : last; await next(); v.style.opacity = '';
@@ -524,7 +574,7 @@ const warm = async () => {
 // Never let more than two frames wait for the graphics card: a queue there is what makes a page stop answering
 const gl = R.getContext(), queue = [], behind = () => { while (queue.length && gl.getSyncParameter(queue[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(queue.shift()); return queue.length > 1; };
 if (!Q.has('manual')) { const loop = (now) => {
-  if (root.classList.contains('flat')) return; requestAnimationFrame(loop); if (behind()) return;
+  if (root.classList.contains('flat')) return; requestAnimationFrame(loop); if (behind()) return; late = queue.length > 0;   // a slow frame only counts if the card is still busy: browsers also slow a page down themselves, in the background or on low battery
   if (!still || looks < most() || dirty) { step(now); queue.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); } else track();
 }; warm().then(() => requestAnimationFrame(loop)); }
 root.classList.add('ready');
