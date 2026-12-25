@@ -105,3 +105,4 @@ section,#hint,#c,#osm{user-select:none;-webkit-user-select:none}section{pointer-
 
 /* while the Sky Tower's fireworks are on, the picture has the screen to itself */
 section,#hint,#pings{transition:opacity .5s}.party section,.party #hint,.party #pings{opacity:0!important;pointer-events:none}.party section *,.party #pings *{pointer-events:none!important}
+@media(max-width:699.9px){#pings .nm{display:none}}

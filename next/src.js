@@ -85,12 +85,12 @@ const depthRT = () => new THREE.WebGLRenderTarget(SM, SM, { depthTexture: new TH
 const lights = [0, 1].map(() => ({ rt: depthRT(), cam: new THREE.OrthographicCamera(), m: new THREE.Matrix4(), d: new THREE.Vector3() }));
 // The Vantage collection, parked in an arc under the name with every nose on the camera: E-Type, 33 Stradale, Cayenne, A110
 const LOT = [[-47, 2.22, .80], [-16, 1.98, .84], [16, 2.46, .97], [47, 1.92, .74]].map(([deg, hl, hw]) => { const yaw = deg * Math.PI / 180, across = 8.6 * Math.sin(yaw), along = -18.2 + 8.6 * Math.cos(yaw), a = Math.atan2(VDIR.z, VDIR.x) + yaw; return { x: VGATE.x + VDIR.x * along - VDIR.z * across, z: VGATE.z + VDIR.z * along + VDIR.x * across, a, hl, hw }; });
-const common = { lot: { value: LOT.map((c) => new THREE.Vector4(c.x, c.z, Math.cos(c.a), Math.sin(c.a))) }, lots: { value: LOT.map((c) => new THREE.Vector2(c.hl, c.hw)) }, key: { value: lights[0].d }, sky: { value: lights[1].d }, mk: { value: lights[0].m }, ms: { value: lights[1].m }, sk: { value: lights[0].rt.depthTexture }, ss: { value: lights[1].rt.depthTexture }, eye: { value: new THREE.Vector3() }, seed: { value: 0 }, integ: { value: 0 }, clip: { value: 0 }, fog: { value: 1 }, star: { value: 0 }, dull: { value: 0 }, hoop: { value: new THREE.Vector4(RING.x, RING.y, RING.z, RR) } };
+const common = { lot: { value: LOT.map((c) => new THREE.Vector4(c.x, c.z, Math.cos(c.a), Math.sin(c.a))) }, lots: { value: LOT.map((c) => new THREE.Vector2(c.hl, c.hw)) }, key: { value: lights[0].d }, sky: { value: lights[1].d }, mk: { value: lights[0].m }, ms: { value: lights[1].m }, sk: { value: lights[0].rt.depthTexture }, ss: { value: lights[1].rt.depthTexture }, eye: { value: new THREE.Vector3() }, seed: { value: 0 }, integ: { value: 0 }, clip: { value: 0 }, fog: { value: 1 }, star: { value: 0 }, dull: { value: 0 }, haze: { value: 0 }, hoop: { value: new THREE.Vector4(RING.x, RING.y, RING.z, RR) } };
 const mat = new THREE.ShaderMaterial({
   uniforms: common, side: THREE.DoubleSide,
   vertexShader: `attribute float id; attribute vec4 arch; varying vec4 cut; varying vec3 w, n; varying float vid; void main(){ vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; n = mat3(modelMatrix) * normal; vid = id; cut = arch; gl_Position = projectionMatrix * viewMatrix * p; }`,
   fragmentShader: `precision highp float; varying vec3 w, n; varying float vid;
-  uniform vec3 key, sky, eye; uniform mat4 mk, ms; uniform sampler2D sk, ss; uniform float seed, integ, clip, fog, star, dull; uniform vec4 hoop;
+  uniform vec3 key, sky, eye; uniform mat4 mk, ms; uniform sampler2D sk, ss; uniform float seed, integ, clip, fog, star, dull, haze; uniform vec4 hoop;
   float hash(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
   float sh(sampler2D t, mat4 m, vec3 p, float b){ vec4 q = m * vec4(p, 1.); vec3 c = q.xyz / q.w * .5 + .5; if (c.x < 0. || c.y < 0. || c.x > 1. || c.y > 1. || c.z > 1.) return 1.; return step(c.z - b, texture2D(t, c.xy).r); }
   float line(float v, float width){ float a = fwidth(v); float f = abs(fract(v - .5) - .5); return (1. - smoothstep(width, width + a, f)) * clamp(1.6 - a * 2.2, 0., 1.); }
@@ -128,7 +128,7 @@ const mat = new THREE.ShaderMaterial({
     vec3 hv = vec3((w.xz - hoop.xz) * (hoop.w / max(length(w.xz - hoop.xz), 1.) - 1.), hoop.y - w.y).xzy; float hd = length(hv); c += alb * (.25 + .75 * max(dot(N, hv / max(hd, .1)), 0.)) * 1.1 / (1. + hd * hd / 500.);
     float speck = -log(max(hash(vec3(gl_FragCoord.xy, seed)), 1e-3));                    // radar speckle is exponential; it averages out as looks add up
     c *= mix(1., speck, .3); if (vid > 6.5 && vid < 7.5) c = 3.2;
-    c *= mix(1., exp(-max(dist - 900., 0.) / (vid > 2.25 && vid < 2.4 ? 16000. : 2300.)), fog);
+    c *= mix(1., exp(-max(dist - haze - 900., 0.) / (vid > 2.25 && vid < 2.4 ? 16000. : 2300. - min(haze * .2, 600.))), fog);
     if (vid > 7.9 && vid < 9.) c = mix(c, 2.6 + c * 4., star);   // over the harbour the Sky Tower is lit like a landmark
     gl_FragColor = vec4(c, vid > 4.5 && vid < 5.5 ? 1. : 0., vid > 5.5 && vid < 6.2 ? 1. : 0., vid > 6.2 && vid < 6.5 || motor ? 0. : 1. - under); }`,
 });
@@ -137,12 +137,12 @@ const flat = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.Double
 const HF = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
 const rtR = new THREE.WebGLRenderTarget(4, 4, HF), rtA = new THREE.WebGLRenderTarget(4, 4, { ...HF, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }), rtF = new THREE.WebGLRenderTarget(4, 4, { ...HF, samples: 4 }), rtC = new THREE.WebGLRenderTarget(4, 4, { ...HF, depthBuffer: false }), sum = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { ...HF, type: THREE.FloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })), glow = [0, 1, 2, 3, 4].map(() => new THREE.WebGLRenderTarget(4, 4, { ...HF, depthBuffer: false }));
 const water = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-  uniforms: { r: { value: rtR.texture }, res: { value: new THREE.Vector2() }, seed: common.seed, eye: common.eye, sk: common.sk, mk: common.mk, hoop: common.hoop },
+  uniforms: { r: { value: rtR.texture }, res: { value: new THREE.Vector2() }, seed: common.seed, eye: common.eye, haze: common.haze, sk: common.sk, mk: common.mk, hoop: common.hoop },
   vertexShader: `varying vec3 w; void main(){ w = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
-  fragmentShader: `precision highp float; varying vec3 w; uniform sampler2D r; uniform vec2 res; uniform float seed; uniform vec3 eye; uniform sampler2D sk; uniform mat4 mk; uniform vec4 hoop;
+  fragmentShader: `precision highp float; varying vec3 w; uniform sampler2D r; uniform vec2 res; uniform float seed, haze; uniform vec3 eye; uniform sampler2D sk; uniform mat4 mk; uniform vec4 hoop;
   float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float sn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
-  void main(){ vec2 u = gl_FragCoord.xy / res; float d = length(eye - w);
+  void main(){ vec2 u = gl_FragCoord.xy / res; float d = max(length(eye - w) - haze, 1.);
     float j = h(gl_FragCoord.xy + seed * 17.), k = h(gl_FragCoord.yx + seed * 31.);
     float chop = sn(w.xz * vec2(.012, .05)) - .5;
     u.y += (j - .5) * .03 + chop * .012; u.x += (k - .5) * .004;
@@ -158,8 +158,8 @@ const add = pass({ a: { value: null }, b: { value: null }, first: { value: 1 } }
 // what is bright enough to glow, taken once at a quarter of the size. Blurring the full picture directly cost 40 ms a frame on a MacBook
 const lit = pass({ a: { value: null }, n: { value: 1 }, px: { value: new THREE.Vector2() } }, 'uniform sampler2D a; uniform float n; uniform vec2 px; void main(){ float s = 0.; for (int i = 0; i < 16; i++) s += max(min(texture2D(a, u + (vec2(i % 4, i / 4) - 1.5) * px).r / n, 8.) - 1.05, 0.); gl_FragColor = vec4(s / 16.); }');
 const blur = pass({ a: { value: null }, d: { value: new THREE.Vector2() }, q: { value: 0 } }, 'uniform sampler2D a; uniform vec2 d; uniform float q; void main(){ float s = 0., t = 0.; for (int i = -20; i <= 20; i++){ float w = q > .5 ? exp(-float(i * i) * .0125) : exp(-abs(float(i)) * .16); s += w * texture2D(a, u + d * float(i)).r; t += w; } gl_FragColor = vec4(s / t); }');
-const out = pass({ g3: { value: null }, halo: { value: 0 }, a: { value: null }, g: { value: null }, g2: { value: null }, gain: { value: 1.35 }, n: { value: 1 }, boot: { value: 1 }, speed: { value: 0 }, vp: { value: new THREE.Vector2(.5, .5) }, flip: { value: 0 }, pa: { value: 0 }, pb: { value: 0 }, face: { value: new THREE.Matrix3() }, f: { value: rtF.texture }, sky: { value: rtC.texture }, fire: { value: 0 }, res: { value: new THREE.Vector2() }, seed: { value: 1 } },
-  `uniform sampler2D a, g, g2, g3, f, sky; uniform float fire, halo, gain, n, boot, speed, flip, seed; uniform vec2 res, vp; uniform float pa, pb; uniform mat3 face;
+const out = pass({ g3: { value: null }, halo: { value: 0 }, a: { value: null }, g: { value: null }, g2: { value: null }, gain: { value: 1.35 }, n: { value: 1 }, boot: { value: 1 }, roof: { value: 0 }, speed: { value: 0 }, vp: { value: new THREE.Vector2(.5, .5) }, flip: { value: 0 }, pa: { value: 0 }, pb: { value: 0 }, face: { value: new THREE.Matrix3() }, f: { value: rtF.texture }, sky: { value: rtC.texture }, fire: { value: 0 }, res: { value: new THREE.Vector2() }, seed: { value: 1 } },
+  `uniform sampler2D a, g, g2, g3, f, sky; uniform float fire, roof, halo, gain, n, boot, speed, flip, seed; uniform vec2 res, vp; uniform float pa, pb; uniform mat3 face;
   float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   // the mesh gradient of the Sofia app icon: teal from the top right, pale sage on the left, charcoal underneath
   vec3 mesh(vec2 p){
@@ -185,6 +185,7 @@ const out = pass({ g3: { value: null }, halo: { value: 0 }, a: { value: null }, 
     vec4 car = texture2D(f, u); c = c * (1. - car.a) + car.r;
     c += mix(texture2D(g, u).r * .5 + texture2D(g2, u).r * .5, texture2D(g3, u).r * 1.5, halo);
     c *= mix(1., mix(.4, 1., smoothstep(0., .34, u.y)), step(.5, pb));
+    c *= 1. - .85 * roof * smoothstep(.86, .97, u.y);                                  // on phones the city reaches the top, where the map credit is
     c = 1. - exp(-c * gain); c = pow(c, .86); c = smoothstep(.015, .97, c);
     float asp = res.x / res.y, s = u.x * asp + (1. - u.y) * 1.03;                      // same slant as the cut in the D
     float edge = boot * (asp + 1.2) - s;                                                // acquisition: the strip arrives left to right, coarse first
@@ -237,14 +238,25 @@ const pose = () => {
   }
   const i = Math.min(KEYS.length - 2, Math.floor(key)); cam.fov = lerp(KEYS[i][2], KEYS[i + 1][2], key - i) + 21 * nar * air; cam.up.set(0, 1, 0); cam.lookAt(l); cam.rotateZ(clamp(vel * 1.6, -.06, .06));
   common.dull.value = orbit ? orbit.w : 0;                           // dims the city, and stops the ground shining like a mirror when facing the low sun
+  // Upright screens get lens compression: far back with a long lens, so the city stacks up behind the letters and the Sky Tower stands close and tall.
+  // The letters fill the width and sit just above the text.
+  let near = 2; common.haze.value = 0; const stack = out.uniforms.roof.value = ease(clamp((1 - cam.aspect) / .25)) * ease(clamp(Math.max(1 - key / 4, (key - 23.5) / 3.5)));
+  if (stack > 0) {
+    const D = 8000, tilt = .6, yaw = Math.atan2(-1800, 380), back = V3(Math.cos(yaw) * Math.cos(tilt), Math.sin(tilt), Math.sin(yaw) * Math.cos(tilt)), up = V3(-Math.cos(yaw) * Math.sin(tilt), Math.cos(tilt), -Math.sin(yaw) * Math.sin(tilt));
+    const right = V3(-Math.sin(yaw), 0, Math.cos(yaw)), mid = LETTERS.getCenter(V3()), ends = [LETTERS.min, LETTERS.max, V3(LETTERS.min.x, 0, LETTERS.max.z), V3(LETTERS.max.x, 0, LETTERS.min.z), RING].flatMap((p) => { const x = V3().copy(p).sub(mid).dot(right); return p === RING ? [x - RR, x + RR] : [x]; }), a = Math.min(...ends), b = Math.max(...ends);
+    const half = (b - a) / 2 / .93 / cam.aspect, c = mid.clone().addScaledVector(right, (a + b) / 2); c.addScaledVector(up, half * clamp((H - 215 - W * .14) / H * 2 - 1, 0, .5)); const goal = back.multiplyScalar(D).add(c).add(V3(sx * -90, sy * 60, 0)), d0 = cam.position.distanceTo(mid), d1 = goal.distanceTo(mid), t0 = Math.tan(cam.fov * Math.PI / 360);
+    cam.position.lerp(goal, clamp((d0 * (d1 / d0) ** stack - d0) / (d1 - d0))); l.lerp(c, stack); cam.fov = 2 * Math.atan(t0 * (half / D / t0) ** stack) * 180 / Math.PI;   // distance and lens change in step, so the letters never shrink on the way in
+    near = lerp(2, 3000, stack ** 4); common.haze.value = Math.max(0, cam.position.distanceTo(mid) - 1000) * stack; cam.up.set(0, 1, 0); cam.lookAt(l); cam.rotateZ(clamp(vel * 1.6, -.06, .06));
+  }
   if (orbit) {                                                       // the fireworks: out to a distance, once round the Sky Tower, and back exactly where it was
     const { w, a } = orbit, c = V3(TOWER.x, 0, TOWER.z), arm = cam.position.clone().sub(c), tallness = Math.max(0, 1 - cam.aspect), az = Math.atan2(arm.z, arm.x) + a - swing.x * .5 * w, d = lerp(Math.hypot(arm.x, arm.z), 1000 + 250 * tallness, w);
     cam.position.set(c.x + Math.cos(az) * d, lerp(arm.y, 330, w), c.z + Math.sin(az) * d); cam.fov = lerp(cam.fov, 48 + 16 * tallness, w); cam.up.set(0, 1, 0); cam.lookAt(l.clone().sub(c).applyAxisAngle(V3(0, 1, 0), -a).add(c).lerp(V3(c.x, 245, c.z), w));
   }
+  out.uniforms.roof.value *= 1 - dive;
   if (dive > 0) {                                                    // straight down on the water in front of the letters, panning as the text scrolls
     const e = ease(dive), D = 4600, fov = 2 * Math.atan(overWater() * H / 2 / D) * 180 / Math.PI, mpp = overWater();   // a long lens, so the T sits square in its ring
     cam.position.lerpVectors(cam.position, V3(70 + sx * 14, D, -372 - mpp * (H / 2 + deepScroll) + sy * 10), e); cam.quaternion.slerp(new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), Math.PI).multiply(new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), -Math.PI / 2)), e); cam.fov = lerp(cam.fov, fov, e);
-  } cam.near = lerp(2, 900, dive ** 3); fxu.nf.value.x = cam.near; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  } if (orbit) { near = lerp(near, 60, orbit.w); common.haze.value *= 1 - orbit.w; } cam.near = lerp(near, 900, dive ** 3); fxu.nf.value.x = cam.near; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
 };
 const most = () => (live < 1 ? 72 : 256);                            // a weaker GPU settles sooner, so the cars stay smooth
 let res = 1, live = 1, slow = 0, late = false;                                     // live = what this GPU can fly at
@@ -453,7 +465,7 @@ const CH = 9.6;   // one character of 16px IBM Plex Mono
 const PING = [['b', GATE, '#6f9dff', 'DORD'], ['v', VGATE, '#e7e2cd', 'Vantage'], ['s', V3(-392, 40, 740), '#ff6a2b', 'Sofia']].map(([id, at, col, name], i) => {
   const el = document.createElementNS('http://www.w3.org/2000/svg', 'a'), top = [90, 230, innerWidth < 700 ? 60 : 170][i]; el.setAttribute('href', `#${id}`); el.setAttribute('aria-label', `Fly to ${name}`); el.style.color = col;
   el.innerHTML = `<rect x="-8" y="-28" width="${name.length * CH + 26}" height="44" fill="transparent"/><path class="beam"/><g class="rings"><ellipse/><ellipse/><ellipse/></g><path class="dot" d="M0 -5L5 0L0 5L-5 0Z"/><text class="nm" x="12" y="5">${name}</text>`;
-  $('#pings').prepend(el); el.addEventListener('click', (e) => { e.preventDefault(); if (nearTower(e.clientX, e.clientY, 11) /* on a phone the names lie across the tower */) celebrate(); else to(i + 1); }); return { el, at, top, w: name.length * CH, k: [9, 15, 21][i], beam: el.querySelector('.beam'), rings: [...el.querySelectorAll('ellipse')], dot: [...el.querySelectorAll('.dot,.nm,rect')] };
+  $('#pings').prepend(el); el.addEventListener('click', (e) => { e.preventDefault(); if (nearTower(e.clientX, e.clientY, 11) /* on a phone the names lie across the tower */) celebrate(); else to(i + 1); }); return { el, at, top, w: name.length * CH, long: name.length * CH, k: [9, 15, 21][i], beam: el.querySelector('.beam'), rings: [...el.querySelectorAll('ellipse')], dot: [...el.querySelectorAll('.dot,.nm,rect')] };
 });
 // The Sky Tower has a secret. It is thin from the harbour, so anything close to it on screen counts
 const nearTower = (x, y, reach = 20) => { if (still || paused || flight || orbit || dive > 0 || busy() || !(key < .5 || key > HOME - .5)) return false;
@@ -463,10 +475,12 @@ const nearTower = (x, y, reach = 20) => { if (still || paused || flight || orbit
 { let menu = false; addEventListener('pointerdown', () => { menu = !!$('.fan:popover-open'); }, true);
   addEventListener('click', (e) => { if (menu || dragged || busy() || e.target.closest('a,button,dialog')) return; if (orbit) return homeward(); if (nearTower(e.clientX, e.clientY)) return celebrate(); if (flight || key > .5) return; ray.setFromCamera({ x: e.clientX / W * 2 - 1, y: 1 - e.clientY / H * 2 }, cam); if (ray.ray.intersectsBox(LETTERS)) $('[data-about=drndt]').click(); }); }
 const to = (i) => fly(Math.floor(station / 4) * 4 + i);
+let small = null;
 function pings(now) {
+  if (small !== W < 700) { small = W < 700; for (const p of PING) { const r = p.el.querySelector('rect'); p.w = small ? 0 : p.long; r.setAttribute('x', small ? -20 : -8); r.setAttribute('width', small ? 40 : p.long + 26); } }   // phones only get the pings: the names would cover the tower
   for (const p of PING) {
     const near = p.at.distanceTo(cam.position), show = near > (p.k === 21 ? 900 : 90) && (key > 25.5 || key < p.k - .4) && !(key > 4 && key < 25 && p.k === 21) && !(p.k === 15 && key > 7 && key < 9.7), a = p.at.clone().project(cam), b = p.at.clone().setY(p.at.y + p.top * clamp(near / 700, .25, 1)).project(cam), vis = show && dive < .02 && a.z < 1 && Math.abs(a.x) < 1.1 && b.y < 1.1; p.el.style.display = vis ? '' : 'none'; p.tag = null; if (!vis) continue;
-    const X = (a.x + 1) / 2 * W, Y = (1 - a.y) / 2 * H, T = Math.max(40, (1 - b.y) / 2 * H), e = p.at.clone().add(V3(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar(110 * clamp(near / 1500, .12, 1))).project(cam), rx = Math.abs(e.x - a.x) / 2 * W, tilt = clamp(Math.abs(cam.getWorldDirection(V3()).y) * 1.05, .16, 1);
+    const X = (a.x + 1) / 2 * W, Y = (1 - a.y) / 2 * H, T = Math.max(40, (1 - b.y) / 2 * H), e = p.at.clone().add(V3(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar((small ? 45 : 110) * clamp(near / 1500, .12, 1))).project(cam), rx = Math.abs(e.x - a.x) / 2 * W, tilt = clamp(Math.abs(cam.getWorldDirection(V3()).y) * 1.05, .16, 1);
     p.tag = [X - 14, T - 16, X + p.w + 22, T + 14]; p.beam.setAttribute('d', `M${X} ${Y}V${T + 5}`); p.dot.forEach((d) => { d.style.translate = `${X}px ${T}px`; });
     p.rings.forEach((r, i) => { const t = still ? (i + 1) / 3 : ((now - idle) / 2600 + i / 3 + p.k * .13) % 1, s = 1 - (1 - t) ** 2.4; r.setAttribute('cx', X); r.setAttribute('cy', Y); r.setAttribute('rx', rx * s); r.setAttribute('ry', rx * s * tilt); r.style.opacity = (1 - t) * .9; });
   }
