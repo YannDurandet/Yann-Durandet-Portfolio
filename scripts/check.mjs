@@ -43,7 +43,8 @@ async function visit({ engine, device, name, off, calm, js = true }, path, act) 
   let leaving = false;
   page.on('pageerror', (e) => { if (!(off && e.message.includes('No WebGL 2'))) bad.push('script error: ' + e.message); });   // app.js stops itself with that one
   page.on('console', (m) => { if (m.type() === 'error' && !theirs(m.text() + m.location().url) && !(name === '404' && /404/.test(m.text()))) bad.push('console: ' + m.text()); });
-  page.on('requestfailed', (r) => { if (!leaving && ours(r.url())) bad.push(`did not load: ${r.url()} (${r.failure()?.errorText})`); });
+  page.on('requestfailed', (r) => { const hopped = name === 'links' && r.failure()?.errorText === 'net::ERR_ABORTED';   // that visit moves on to the next page while icons still load
+    if (!leaving && !hopped && ours(r.url())) bad.push(`did not load: ${r.url()} (${r.failure()?.errorText})`); });
   page.on('response', (r) => { if (ours(r.url()) && r.status() >= 400 && name !== '404') bad.push(`${r.status()} ${r.url()}`); });
   if (off) await page.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return /webgl/.test(kind) ? null : get.call(this, kind, ...rest); }; });   // what a browser without WebGL answers
   const shot = (what) => page.screenshot({ path: `${SHOTS}${engine}-${device}-${what}.png`, scale: 'css' });
