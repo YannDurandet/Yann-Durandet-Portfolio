@@ -122,7 +122,7 @@ const mat = new THREE.ShaderMaterial({
     float direct = a * (nl * alb * (vid > 2.5 && vid < 3.5 && N.y < .5 ? 1.1 : 1.9) + min(D * fres * nl, mix(6., .35, dull)) * .5);
     float full = b * max(dot(N, sky), 0.) * 2. * alb * .55;                            // one sky sample; averages to true ambient light while the shot is held
     float quick = alb * .3 * (.35 + .65 * smoothstep(0., 45., w.y)) * (.6 + .4 * N.y);  // stand-in while moving
-    float c = direct + mix(quick, full, integ);
+    float c = (direct + mix(quick, full, integ)) * (1. - .72 * dull);                    // the city goes dim for the fireworks, so their colours light it
     if (motor) c = !gl_FrontFacing && vid < 12.5 ? .01 : bodywork(vid, N, V, a);
     else if (vid > 1.5 && vid < 2.5 && dist < 160.) { for (int i = 0; i < 4; i++) { vec2 d = w.xz - lot[i].xy; d = abs(vec2(dot(d, lot[i].zw), dot(d, vec2(-lot[i].w, lot[i].z)))) - lots[i] * .86; under = max(under, .93 * exp(-pow(max(length(max(d, 0.)), 0.) / .34, 1.3))); } c *= 1. - under; }
     vec3 hv = vec3((w.xz - hoop.xz) * (hoop.w / max(length(w.xz - hoop.xz), 1.) - 1.), hoop.y - w.y).xzy; float hd = length(hv); c += alb * (.25 + .75 * max(dot(N, hv / max(hd, .1)), 0.)) * 1.1 / (1. + hd * hd / 500.);
@@ -135,7 +135,7 @@ const mat = new THREE.ShaderMaterial({
 const sign = new THREE.Mesh(signGeo, mat), sofia = new THREE.Mesh(sofiaGeo, mat), parked = new THREE.Group(); collection().forEach((g, i) => { const m = new THREE.Mesh(g, mat); m.position.set(LOT[i].x, 2, LOT[i].z); m.rotation.y = -LOT[i].a; parked.add(m); }); const north = new THREE.Mesh(shoreGeo, mat); scene.add(north, parked, ...tiles.map((g) => new THREE.Mesh(g, mat)), sofia, sign);   // Sofia reads from the south, so it stays hidden until the camera is round there
 const flat = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
 const HF = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
-const rtR = new THREE.WebGLRenderTarget(4, 4, HF), rtA = new THREE.WebGLRenderTarget(4, 4, { ...HF, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }), rtF = new THREE.WebGLRenderTarget(4, 4, { ...HF, samples: 4 }), sum = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { ...HF, type: THREE.FloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })), glow = [0, 1, 2, 3, 4].map(() => new THREE.WebGLRenderTarget(4, 4, { ...HF, depthBuffer: false }));
+const rtR = new THREE.WebGLRenderTarget(4, 4, HF), rtA = new THREE.WebGLRenderTarget(4, 4, { ...HF, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }), rtF = new THREE.WebGLRenderTarget(4, 4, { ...HF, samples: 4 }), rtC = new THREE.WebGLRenderTarget(4, 4, { ...HF, depthBuffer: false }), sum = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { ...HF, type: THREE.FloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })), glow = [0, 1, 2, 3, 4].map(() => new THREE.WebGLRenderTarget(4, 4, { ...HF, depthBuffer: false }));
 const water = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
   uniforms: { r: { value: rtR.texture }, res: { value: new THREE.Vector2() }, seed: common.seed, eye: common.eye, sk: common.sk, mk: common.mk, hoop: common.hoop },
   vertexShader: `varying vec3 w; void main(){ w = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
@@ -158,8 +158,8 @@ const add = pass({ a: { value: null }, b: { value: null }, first: { value: 1 } }
 // what is bright enough to glow, taken once at a quarter of the size. Blurring the full picture directly cost 40 ms a frame on a MacBook
 const lit = pass({ a: { value: null }, n: { value: 1 }, px: { value: new THREE.Vector2() } }, 'uniform sampler2D a; uniform float n; uniform vec2 px; void main(){ float s = 0.; for (int i = 0; i < 16; i++) s += max(min(texture2D(a, u + (vec2(i % 4, i / 4) - 1.5) * px).r / n, 8.) - 1.05, 0.); gl_FragColor = vec4(s / 16.); }');
 const blur = pass({ a: { value: null }, d: { value: new THREE.Vector2() }, q: { value: 0 } }, 'uniform sampler2D a; uniform vec2 d; uniform float q; void main(){ float s = 0., t = 0.; for (int i = -20; i <= 20; i++){ float w = q > .5 ? exp(-float(i * i) * .0125) : exp(-abs(float(i)) * .16); s += w * texture2D(a, u + d * float(i)).r; t += w; } gl_FragColor = vec4(s / t); }');
-const out = pass({ g3: { value: null }, halo: { value: 0 }, a: { value: null }, g: { value: null }, g2: { value: null }, gain: { value: 1.35 }, n: { value: 1 }, boot: { value: 1 }, speed: { value: 0 }, vp: { value: new THREE.Vector2(.5, .5) }, flip: { value: 0 }, pa: { value: 0 }, pb: { value: 0 }, face: { value: new THREE.Matrix3() }, f: { value: rtF.texture }, res: { value: new THREE.Vector2() }, seed: { value: 1 } },
-  `uniform sampler2D a, g, g2, g3, f; uniform float halo, gain, n, boot, speed, flip, seed; uniform vec2 res, vp; uniform float pa, pb; uniform mat3 face;
+const out = pass({ g3: { value: null }, halo: { value: 0 }, a: { value: null }, g: { value: null }, g2: { value: null }, gain: { value: 1.35 }, n: { value: 1 }, boot: { value: 1 }, speed: { value: 0 }, vp: { value: new THREE.Vector2(.5, .5) }, flip: { value: 0 }, pa: { value: 0 }, pb: { value: 0 }, face: { value: new THREE.Matrix3() }, f: { value: rtF.texture }, sky: { value: rtC.texture }, fire: { value: 0 }, res: { value: new THREE.Vector2() }, seed: { value: 1 } },
+  `uniform sampler2D a, g, g2, g3, f, sky; uniform float fire, halo, gain, n, boot, speed, flip, seed; uniform vec2 res, vp; uniform float pa, pb; uniform mat3 face;
   float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   // the mesh gradient of the Sofia app icon: teal from the top right, pale sage on the left, charcoal underneath
   vec3 mesh(vec2 p){
@@ -191,6 +191,7 @@ const out = pass({ g3: { value: null }, halo: { value: 0 }, a: { value: null }, 
     if (boot < 1.) { float q = step(0., edge); float line = exp(-abs(edge) * 260.); c = c * q + line; }
     vec4 tag = texture2D(a, u) / n; vec3 word = vec3(tag.gb, 1. - tag.a) * (1. - car.a) + vec3(0., max(car.g, 0.), car.b); word.x = min(1., word.x + max(-car.g, 0.));
     vec3 col = see(step(0., flip * (asp + 1.1) - s) > .5 ? pb : pa, c, word);
+    if (fire > .5) col = 1. - (1. - clamp(col, 0., 1.)) * exp(-1.5 * texture2D(sky, u).rgb);
     col += (j - .5) * .035;
     gl_FragColor = vec4(col, 1.); }`);
 const draw = (m, rt) => { quad.material = m; R.setRenderTarget(rt); R.render(qs, qc); };
@@ -235,7 +236,7 @@ const pose = () => {
     cam.position.copy(l).add(arm); cam.position.y = Math.max(cam.position.y, low * .75, 3);
   }
   const i = Math.min(KEYS.length - 2, Math.floor(key)); cam.fov = lerp(KEYS[i][2], KEYS[i + 1][2], key - i) + 21 * nar * air; cam.up.set(0, 1, 0); cam.lookAt(l); cam.rotateZ(clamp(vel * 1.6, -.06, .06));
-  common.dull.value = orbit ? orbit.w : 0;                           // facing the low sun, the flat ground would shine like a mirror
+  common.dull.value = orbit ? orbit.w : 0;                           // dims the city, and stops the ground shining like a mirror when facing the low sun
   if (orbit) {                                                       // the fireworks: out to a distance, once round the Sky Tower, and back exactly where it was
     const { w, a } = orbit, c = V3(TOWER.x, 0, TOWER.z), arm = cam.position.clone().sub(c), tallness = Math.max(0, 1 - cam.aspect), az = Math.atan2(arm.z, arm.x) + a - swing.x * .5 * w, d = lerp(Math.hypot(arm.x, arm.z), 1000 + 250 * tallness, w);
     cam.position.set(c.x + Math.cos(az) * d, lerp(arm.y, 330, w), c.z + Math.sin(az) * d); cam.fov = lerp(cam.fov, 48 + 16 * tallness, w); cam.up.set(0, 1, 0); cam.lookAt(l.clone().sub(c).applyAxisAngle(V3(0, 1, 0), -a).add(c).lerp(V3(c.x, 245, c.z), w));
@@ -247,7 +248,7 @@ const pose = () => {
 };
 const most = () => (live < 1 ? 72 : 256);                            // a weaker GPU settles sooner, so the cars stay smooth
 let res = 1, live = 1, slow = 0, late = false;                                     // live = what this GPU can fly at
-const size = () => { const d = Math.min(devicePixelRatio, 2, Math.sqrt(4.6e6 / (innerWidth * innerHeight))) * res; W = innerWidth; H = innerHeight; R.setPixelRatio(d); R.setSize(W, H, false); const w = R.domElement.width, h = R.domElement.height; [rtA, rtF, ...sum].forEach((t) => t.setSize(w, h)); rtR.setSize(w >> 1, h >> 1); glow.forEach((t) => t.setSize(w >> 2, h >> 2)); cam.aspect = W / H; out.uniforms.res.value.set(w, h); water.material.uniforms.res.value.set(w, h); dirty = true; };
+const size = () => { const d = Math.min(devicePixelRatio, 2, Math.sqrt(4.6e6 / (innerWidth * innerHeight))) * res; W = innerWidth; H = innerHeight; R.setPixelRatio(d); R.setSize(W, H, false); const w = R.domElement.width, h = R.domElement.height; [rtA, rtF, rtC, ...sum].forEach((t) => t.setSize(w, h)); rtR.setSize(w >> 1, h >> 1); glow.forEach((t) => t.setSize(w >> 2, h >> 2)); cam.aspect = W / H; out.uniforms.res.value.set(w, h); water.material.uniforms.res.value.set(w, h); dirty = true; };
 addEventListener('resize', size); size();
 /* ---- checkpoints: each stop pulls you in. A nudge only leans the camera and it springs back; a real push breaks free and flies the whole leg ---- */
 const NEED = 340, LEAN = .012, stopAt = (n) => Math.floor(n / 4) + STOPS[((n % 4) + 4) % 4];
@@ -381,7 +382,7 @@ const wave = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
     float crest = exp(-pow(back / (4. + rad * .012), 2.)), ring2 = exp(-pow((back - 46.) / 7., 2.)) * .35;
     vec2 col = abs(N.y) > .6 ? floor(w.xz / 9.) : vec2(floor(dot(w.xz, vec2(-N.z, N.x)) / 5.2 + .37), floor(w.y / 4.2 + .37)); float far = clamp(length(fwidth(w)) / 4., 0., 1.), k = h(vec3(col, floor(N.x * 4. + .5) + 3.)), lit = back > 0. ? mix(step(abs(N.y) > .6 ? .965 : .80, k), abs(N.y) > .6 ? .03 : .18, far) * exp(-back / (45. + 130. * fract(k * 17.))) : 0.;
     float calm = mix(.25, 1., max(smoothstep(.12, .34, u.y * .5 + .5), smoothstep(-.05, .15, u.x))), a = amp * calm * (crest + ring2), b = amp * calm * lit; gl_FragColor = vec4(a * .8 + b * .8, -(a * .55 + b * .62), 0., 0.); }` })); wave.frustumCulled = false; wave.renderOrder = -3; live3d.add(wave);
-const party = fireworks({ foot: TOWER, shared: fxu, occl, cam, height: () => rtF.height }); live3d.add(party.group);
+const party = fireworks({ foot: TOWER, shared: fxu, occl, cam, height: () => rtF.height });
 const TOOTH = Math.PI / 4, BEAT = 6.4;
 function sofiaFx() {
   const on = key > 19.2 && key < 22.4; gear.visible = key > 16 && key < 22.4; if (!on) since = clock - .2;
@@ -403,7 +404,7 @@ function fx(dt) {
   });
   for (const m of [cars, shade, wake]) { m.instanceMatrix.needsUpdate = true; m.visible = key > 3 && key < 11.6; } beam.visible = (key < 5 || key > 22) && dive < .98; beam.material.uniforms.amp.value = 1 - dive;
   sofiaFx(); party.step(clock, key < 5 || key > 22 || !!orbit); sea.visible = dive > .01; sea.material.uniforms.unit.value = overWater(); sea.material.uniforms.amp.value = ease(clamp(dive * 1.4)); sea.material.uniforms.land.value = ease(clamp((dive - .74) / .2));
-  R.setRenderTarget(rtF); R.setClearColor(0, 0); R.clear(); R.render(live3d, cam); R.setClearColor(0, 1);
+  R.setRenderTarget(rtF); R.setClearColor(0, 0); R.clear(); R.render(live3d, cam); if (party.group.visible) { R.setRenderTarget(rtC); R.clear(); R.render(party.group, cam); } R.setClearColor(0, 1); out.uniforms.fire.value = party.group.visible ? 1 : 0;   // fireworks are in colour, so they get a picture of their own
 }
 
 // The running total of looks. While moving there is only one look, so it is shown straight from the sensor and nothing is added up
@@ -455,7 +456,7 @@ const PING = [['b', GATE, '#6f9dff', 'DORD'], ['v', VGATE, '#e7e2cd', 'Vantage']
   $('#pings').prepend(el); el.addEventListener('click', (e) => { e.preventDefault(); if (nearTower(e.clientX, e.clientY, 11) /* on a phone the names lie across the tower */) celebrate(); else to(i + 1); }); return { el, at, top, w: name.length * CH, k: [9, 15, 21][i], beam: el.querySelector('.beam'), rings: [...el.querySelectorAll('ellipse')], dot: [...el.querySelectorAll('.dot,.nm,rect')] };
 });
 // The Sky Tower has a secret. It is thin from the harbour, so anything close to it on screen counts
-const nearTower = (x, y, reach = 20) => { if (still || paused || flight || orbit || dive > 0 || busy() || !(key < .5 || key > HOME - .5 || Math.abs(key - 21) < .6)) return false;
+const nearTower = (x, y, reach = 20) => { if (still || paused || flight || orbit || dive > 0 || busy() || !(key < .5 || key > HOME - .5)) return false;
   const [a, b] = [TOWER.y, 328].map((h) => { const p = V3(TOWER.x, h, TOWER.z).project(cam); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; }), t = clamp(((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2));
   return Math.hypot(x - lerp(a[0], b[0], t), y - lerp(a[1], b[1], t)) < Math.max(reach, Math.abs(b[1] - a[1]) * .05); };
 // Clicking the letters opens their About. A click that only closes the contact menu doesn't count
@@ -551,7 +552,7 @@ const warm = async () => {
   for (const [p, d] of [[0, 0], [STOPS[1], 0], [STOPS[2], 0], [STOPS[3], 0], [0, 1]]) {
     await next(); prog = p; dive = d; looks = 0; pose(); for (let i = 0; i < 2; i++) look();
     fx(0); const seen = [oil, wave].map((o) => o.visible); if (p === STOPS[3]) { oil.visible = wave.visible = true; R.setRenderTarget(rtF); R.render(live3d, cam); [oil.visible, wave.visible] = seen; }
-    if (!p && !d) { party.step(0, true, true); R.setRenderTarget(rtF); R.render(live3d, cam); party.step(0, true); } looks = 14; show(performance.now(), true);
+    if (!p && !d) { party.step(0, true, true); R.setRenderTarget(rtC); R.render(party.group, cam); party.step(0, true); } looks = 14; show(performance.now(), true);
   }
   for (const o of all) o.frustumCulled = true;
   prog = stopAt(START); dive = vel = 0; res = live; size(); looks = 0; dirty = true; last = performance.now(); t0 = START ? -1e9 : last; await next(); v.style.opacity = '';
