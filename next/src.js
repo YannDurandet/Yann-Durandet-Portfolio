@@ -245,7 +245,9 @@ const size = () => { const d = Math.min(devicePixelRatio, 2, Math.sqrt(4.6e6 / (
 addEventListener('resize', size); size();
 /* ---- checkpoints: each stop pulls you in. A nudge only leans the camera and it springs back; a real push breaks free and flies the whole leg ---- */
 const NEED = 340, LEAN = .012, stopAt = (n) => Math.floor(n / 4) + STOPS[((n % 4) + 4) % 4];
-let station = 0, flight = null, pull = 0, lean = 0, held = false, force = null, quiet = 0, calm = true, trail = 0, settle = 0;
+// The project pages link back to their stop: /#dord, /#vantage, /#sofia
+const START = Math.max(0, ['', '#dord', '#vantage', '#sofia'].indexOf(location.hash));
+let station = START, flight = null, pull = 0, lean = 0, held = false, force = null, quiet = 0, calm = true, trail = 0, settle = 0;
 const glide = (x, tour) => { const a = x ** (tour ? 1.45 : 1.9), b = (1 - x) ** (tour ? 1.6 : 2.5);   // the harbour tour doesn't rush its middle, where Devonport is
   return a / (a + b); };
 const top = () => station % 4 === 0;                                  // the loop only runs forwards: Sofia leads on to DRNDT, but DRNDT is the top of the page
@@ -468,7 +470,7 @@ function track() {
 document.querySelectorAll('dialog .ways').forEach((list) => new IntersectionObserver(([e]) => root.classList.toggle('listed', e.isIntersecting && e.intersectionRatio > .98), { root: list.closest('.read,.swim'), rootMargin: list.closest('.deep') ? '0px 0px -84px' : '0px', threshold: [0, .98, 1] }).observe(list));
 
 /* ---- about: the full story of each project, on its own sheet ---- */
-document.querySelectorAll('[data-about]').forEach((b) => b.addEventListener('click', () => { const d = $(`#about-${b.dataset.about}`); d.showModal(); const text = d.querySelector('.read,.swim'); text.focus({ preventScroll: true }); text.scrollTop = 0;   /* Safari focuses the first link instead, down at the end */ root.classList.add('reading'); if (d.matches('.deep')) { deep = dirty = true; deepScroll = tugged = 0; rise(); root.classList.add('diving'); } }));
+document.querySelectorAll('[data-about]').forEach((b) => b.addEventListener('click', (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; e.preventDefault(); const d = $(`#about-${b.dataset.about}`); d.showModal(); const text = d.querySelector('.read,.swim'); text.focus({ preventScroll: true }); text.scrollTop = 0;   /* Safari focuses the first link instead, down at the end */ root.classList.add('reading'); if (d.matches('.deep')) { deep = dirty = true; deepScroll = tugged = 0; rise(); root.classList.add('diving'); } }));
 // Leaving plays the way in backwards, then really closes. Under the DRNDT text the camera already climbs while the words go
 const shut = (d) => {
   if (!d.open || d.classList.contains('out')) return; if (d.matches('.deep')) { deep = false; dirty = true; } if (still) return d.close();
@@ -528,7 +530,7 @@ const warm = async () => {
     fx(0); const seen = [oil, wave].map((o) => o.visible); if (p === STOPS[3]) { oil.visible = wave.visible = true; R.setRenderTarget(rtF); R.render(live3d, cam); [oil.visible, wave.visible] = seen; } looks = 14; show(performance.now(), true);
   }
   for (const o of all) o.frustumCulled = true;
-  prog = dive = vel = 0; res = live; size(); looks = 0; dirty = true; t0 = performance.now(); last = t0; await next(); v.style.opacity = '';
+  prog = stopAt(START); dive = vel = 0; res = live; size(); looks = 0; dirty = true; last = performance.now(); t0 = START ? -1e9 : last; await next(); v.style.opacity = '';
 };
 // Never let more than two frames wait for the graphics card: a queue there is what makes a page stop answering
 const gl = R.getContext(), queue = [], behind = () => { while (queue.length && gl.getSyncParameter(queue[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(queue.shift()); return queue.length > 1; };

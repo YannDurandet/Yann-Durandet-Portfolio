@@ -1,0 +1,18 @@
+# Tells Bing, DuckDuckGo's source and the other IndexNow engines that pages changed. The key is public by design: it is served at /f57cee896e3dd8c05a6d191716d21c7c.txt
+name: IndexNow
+on:
+  push:
+    branches: [main]
+    paths: ['public/*.html']
+permissions: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Wait for Cloudflare, then send every address in the sitemap
+        run: |
+          sleep 120
+          curl -fsS https://durandet.studio/sitemap.xml | grep -oP '(?<=<loc>)[^<]+' | jq -Rn '{host: "durandet.studio", key: "f57cee896e3dd8c05a6d191716d21c7c", urlList: [inputs]}' > body.json
+          cat body.json
+          curl -fsS -w '%{http_code}\n' -H 'Content-Type: application/json; charset=utf-8' --data @body.json https://api.indexnow.org/indexnow

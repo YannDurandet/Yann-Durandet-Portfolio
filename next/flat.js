@@ -9,12 +9,14 @@
     if (root.classList.contains('ready') && note(why)) return location.reload();   // it was running: start over without it
     root.classList.remove('fly', 'at-b', 'at-v', 'at-s', 'reading', 'diving', 'ready');
     root.classList.add('flat');
-    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: here + 'flat.css' }));
+    const to = { '#dord': 'b', '#vantage': 'v2', '#sofia': 's' }[location.hash];   // the project pages link to their stop
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: here + 'flat.css', onload: () => to && document.getElementById(to).scrollIntoView({ behavior: 'instant' }) }));
     for (const d of document.querySelectorAll('dialog')) { d.classList.remove('out'); if (d.open) d.close(); d.querySelector('.read,.swim').removeAttribute('style'); }
     document.addEventListener('click', (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       e.stopImmediatePropagation();
       const about = e.target.closest('[data-about]'), d = e.target.closest('dialog');
-      if (about) { const s = document.getElementById('about-' + about.dataset.about); s.showModal(); const text = s.querySelector('.read,.swim'); text.focus({ preventScroll: true }); text.scrollTop = 0; root.classList.add('reading'); }
+      if (about) { e.preventDefault(); const s = document.getElementById('about-' + about.dataset.about); s.showModal(); const text = s.querySelector('.read,.swim'); text.focus({ preventScroll: true }); text.scrollTop = 0; root.classList.add('reading'); }
       else if (d && (e.target === d || e.target.closest('.shut'))) { d.close(); root.classList.remove('reading'); }
     }, true);
     document.addEventListener('cancel', (e) => { e.stopImmediatePropagation(); root.classList.remove('reading'); }, true);

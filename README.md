@@ -35,7 +35,10 @@ Live since 23 December 2026. Every push to `main` deploys it: Cloudflare Pages s
 - **Source:** `next/`. Case study words: `next/content.mjs`; the DRNDT About and the contact links: `next/about.mjs`. Build with `cd next && npm i && cd .. && node next/build.mjs`, which writes `public/` (commit both). Never edit `public/index.html` by hand.
 - Each build puts its script, styles, fonts and stills in `public/launch/v/<hash>/`. Browsers keep files for hours, so a file that changes must never keep its address.
 - `next/flat.js` and `flat.css` show the same site as a page of stills when 3D is missing or fails.
-- `public/_redirects` sends the old portfolio's pages to `/`.
+- **Search pages:** `next/pages.mjs` makes `/dord`, `/vantage`, `/sofia` (words from `content.mjs`) and `/brand-identity`, `/web-design`, `/ux-design` (words in the file itself), plus every title, description, share tag and piece of structured data, the home page's included. They are plain HTML with no script, styled by `next/page.css`, with pictures in `next/work/` and share images in `next/og/`. The build also writes `sitemap.xml`, `robots.txt` and `llms.txt`. A page's date in the sitemap moves only when that page changes.
+- The project About buttons on the home page are links to those pages: a click opens the sheet, search engines follow the link. `/#dord`, `/#vantage` and `/#sofia` open the 3D city at that project.
+- `.github/workflows/indexnow.yml` tells Bing and the other IndexNow search engines about new versions. Google reads the sitemap instead.
+- `public/_redirects` sends the old portfolio's other pages to the closest one that exists now.
 - The holding page is kept in `holding/`. Its script, styles and pictures are still in `public/`. Everything above this section, and `scripts/check.mjs` with the audits, is about that page.
 - `next/shore.json` is the far side of the harbour: ground heights from LINZ through the open Terrain Tiles (CC BY 4.0, keep the LINZ credit on the page) and OpenStreetMap houses for Devonport, with Rangitoto at its true distance. `next/mono-*.woff2` is IBM Plex Mono cut down to the letters the site uses (OFL, `next/mono-LICENSE.txt`).
 - The map data needs the "© OpenStreetMap" credit to stay visible.
