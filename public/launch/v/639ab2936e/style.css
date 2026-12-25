@@ -102,3 +102,6 @@ section,#hint,#c,#osm{user-select:none;-webkit-user-select:none}section{pointer-
 
 /* the services named in the DRNDT About lead to their own pages */
 .swim p a{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:.28em}.swim p a:hover{text-decoration-color:transparent}
+
+/* while the Sky Tower's fireworks are on, the picture has the screen to itself */
+section,#hint,#pings{transition:opacity .5s}.party section,.party #hint,.party #pings{opacity:0!important;pointer-events:none}.party section *,.party #pings *{pointer-events:none!important}
