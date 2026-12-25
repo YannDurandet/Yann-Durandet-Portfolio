@@ -15,7 +15,7 @@ tag `portfolio-archive-2026-11` / branch `archive/portfolio` (`git checkout port
 
 **Deploy:** serve `public/` as static assets. Preview first; production only after approval. `404.html` is derived from `index.html`: after editing `index.html` run `node scripts/make-404.mjs`.
 
-**Checks:** `cd scripts && npm i && npx playwright install chromium`, then from the repo root `node scripts/check.mjs` (add a URL to test a deployment), `node scripts/shoot.mjs` (screenshots to `shots/`), `node scripts/og.mjs` (rebuild `og.jpg`). For quick UI tweaks, `node scripts/check.mjs` alone is enough — the full suites run before deploys, not per tweak (see [CLAUDE.md](CLAUDE.md)).
+**Checks:** see "Checks" under "The live site" below. `scripts/shoot.mjs`, `layout-audit.mjs`, `contrast-audit.mjs` and `measure-wordmark.mjs` were written for this holding page and don't work on the live site.
 
 ## Background videos
 `public/video/Auckland2…5.mp4` play one after another, forever, with plain cuts (no fade). The order and the list are `CONFIG.videos` in `public/main.js`: add, remove or reorder entries there. Each clip can have its own reticle lock on the Sky Tower: `{ src, target: { x, y } }` (fractions of the frame; default `CONFIG.bgTarget`). Open the page with `?pick`, click the tower while that clip plays, and copy the numbers shown. Muted H.264 MP4, no audio; make new clips fast-start (`ffmpeg -i in.mp4 -c copy -movflags +faststart out.mp4`). The next clip loads while the current one plays. `public/video/poster.jpg` is the still shown while loading, with reduced motion, Save-Data, and when a clip cannot play (`node scripts/prep-video.mjs` rebuilds it from the first clip of the list; the first `<video>` in `index.html` must be that same clip).
@@ -39,7 +39,8 @@ Live since 23 December 2026. Every push to `main` deploys it: Cloudflare Pages s
 - The project About buttons on the home page are links to those pages: a click opens the sheet, search engines follow the link. `/#dord`, `/#vantage` and `/#sofia` open the 3D city at that project.
 - `.github/workflows/indexnow.yml` tells Bing and the other IndexNow search engines about new versions. Google reads the sitemap instead.
 - `public/_redirects` sends the old portfolio's other pages to the closest one that exists now.
-- The holding page is kept in `holding/`. Its script, styles and pictures are still in `public/`. Everything above this section, and `scripts/check.mjs` with the audits, is about that page.
+- The holding page is kept in `holding/`. Its script, styles and pictures are still in `public/`. Everything above this section, and the scripts named under "Checks" up there, is about that page.
+- **Checks:** `node scripts/check.mjs` opens the site like a visitor: Chromium and WebKit, phone and desktop, 3D on and off, every About opened and closed, every plain page. Add `--quick` for a small change, `--only=sofia` for part of it, or an address such as `https://durandet.studio` for the deployed site. First time: `cd scripts && npm ci && npx playwright install --with-deps chromium webkit`. Screenshots land in `shots/`.
 - `next/shore.json` is the far side of the harbour: ground heights from LINZ through the open Terrain Tiles (CC BY 4.0, keep the LINZ credit on the page) and OpenStreetMap houses for Devonport, with Rangitoto at its true distance. `next/mono-*.woff2` is IBM Plex Mono cut down to the letters the site uses (OFL, `next/mono-LICENSE.txt`).
 - The map data needs the "© OpenStreetMap" credit to stay visible.
 
