@@ -22,5 +22,12 @@
     document.addEventListener('cancel', (e) => { e.stopImmediatePropagation(); root.classList.remove('reading'); }, true);
   };
   if (note()) return flat(note());
+  // Building the city takes about a second, so a worker does it while the page stays free. app.js picks the result up here
+  window.city = new Promise((ok) => {
+    const w = new Worker(here + 'city.js');
+    w.onmessage = (e) => { ok(e.data); w.terminate(); };
+    w.onerror = (e) => flat(e.message || 'city.js did not load');
+  });
   addEventListener('error', (e) => { if ((e.target.src || '').endsWith('/app.js') || (e.message && !root.classList.contains('ready'))) flat(e.message || 'app.js did not load'); }, true);
+  addEventListener('unhandledrejection', (e) => { if (!root.classList.contains('ready')) flat(e.reason?.message || 'app.js did not start'); });   // app.js waits for the city, so what goes wrong in it arrives as a rejection
 })();
