@@ -1,4 +1,5 @@
 import { tower, TOWER_GLSL } from './tower.js';
+import { fireworks } from './fireworks.js';
 import { collection, CAR_GLSL } from './cars.js';
 import city from './city.json';
 import shore from './shore.json';
@@ -364,6 +365,7 @@ const wave = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
     float crest = exp(-pow(back / (4. + rad * .012), 2.)), ring2 = exp(-pow((back - 46.) / 7., 2.)) * .35;
     vec2 col = abs(N.y) > .6 ? floor(w.xz / 9.) : vec2(floor(dot(w.xz, vec2(-N.z, N.x)) / 5.2 + .37), floor(w.y / 4.2 + .37)); float far = clamp(length(fwidth(w)) / 4., 0., 1.), k = h(vec3(col, floor(N.x * 4. + .5) + 3.)), lit = back > 0. ? mix(step(abs(N.y) > .6 ? .965 : .80, k), abs(N.y) > .6 ? .03 : .18, far) * exp(-back / (45. + 130. * fract(k * 17.))) : 0.;
     float calm = mix(.25, 1., max(smoothstep(.12, .34, u.y * .5 + .5), smoothstep(-.05, .15, u.x))), a = amp * calm * (crest + ring2), b = amp * calm * lit; gl_FragColor = vec4(a * .8 + b * .8, -(a * .55 + b * .62), 0., 0.); }` })); wave.frustumCulled = false; wave.renderOrder = -3; live3d.add(wave);
+const party = fireworks({ foot: TOWER, shared: fxu, occl, cam, height: () => rtF.height }); live3d.add(party.group);
 const TOOTH = Math.PI / 4, BEAT = 6.4;
 function sofiaFx() {
   const on = key > 19.2 && key < 22.4; gear.visible = key > 16 && key < 22.4; if (!on) since = clock - .2;
@@ -384,7 +386,7 @@ function fx(dt) {
     p.x += g.z * x; p.z -= g.x * x; p.y += .12; qt.setFromAxisAngle(cam.up, Math.atan2(g.x, g.z) + Math.cos(clock * .9 + c.w) * .012); m4.compose(p, qt, on ? ONE : V3(0, 0, 0)); cars.setMatrixAt(i, m4); shade.setMatrixAt(i, m4); wake.setMatrixAt(i, still ? m4.clone().scale(V3(0, 0, 0)) : m4);
   });
   for (const m of [cars, shade, wake]) { m.instanceMatrix.needsUpdate = true; m.visible = key > 3 && key < 11.6; } beam.visible = (key < 5 || key > 22) && dive < .98; beam.material.uniforms.amp.value = 1 - dive;
-  sofiaFx(); sea.visible = dive > .01; sea.material.uniforms.unit.value = overWater(); sea.material.uniforms.amp.value = ease(clamp(dive * 1.4));
+  sofiaFx(); party.step(clock, key < 5 || key > 22, Math.max(0, 1 / wide() - 1)); sea.visible = dive > .01; sea.material.uniforms.unit.value = overWater(); sea.material.uniforms.amp.value = ease(clamp(dive * 1.4));
   R.setRenderTarget(rtF); R.setClearColor(0, 0); R.clear(); R.render(live3d, cam); R.setClearColor(0, 1);
 }
 
@@ -436,9 +438,13 @@ const PING = [['b', GATE, '#6f9dff', 'DORD'], ['v', VGATE, '#e7e2cd', 'Vantage']
   el.innerHTML = `<rect x="-8" y="-28" width="${name.length * CH + 26}" height="44" fill="transparent"/><path class="beam"/><g class="rings"><ellipse/><ellipse/><ellipse/></g><path class="dot" d="M0 -5L5 0L0 5L-5 0Z"/><text class="nm" x="12" y="5">${name}</text>`;
   $('#pings').prepend(el); el.addEventListener('click', (e) => { e.preventDefault(); to(i + 1); }); return { el, at, top, w: name.length * CH, k: [9, 15, 21][i], beam: el.querySelector('.beam'), rings: [...el.querySelectorAll('ellipse')], dot: [...el.querySelectorAll('.dot,.nm,rect')] };
 });
+// The Sky Tower has a secret. It is thin from the harbour, so anything close to it on screen counts
+const nearTower = (x, y) => { if (still || paused || flight || dive > 0 || busy() || !(key < .5 || key > HOME - .5 || Math.abs(key - 21) < .6)) return false;
+  const [a, b] = [TOWER.y, 328].map((h) => { const p = V3(TOWER.x, h, TOWER.z).project(cam); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; }), t = clamp(((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2));
+  return Math.hypot(x - lerp(a[0], b[0], t), y - lerp(a[1], b[1], t)) < Math.max(20, Math.abs(b[1] - a[1]) * .05); };
 // Clicking the letters opens their About. A click that only closes the contact menu doesn't count
 { let menu = false; addEventListener('pointerdown', () => { menu = !!$('.fan:popover-open'); }, true);
-  addEventListener('click', (e) => { if (menu || dragged || flight || key > .5 || busy() || e.target.closest('a,button,dialog')) return; ray.setFromCamera({ x: e.clientX / W * 2 - 1, y: 1 - e.clientY / H * 2 }, cam); if (ray.ray.intersectsBox(LETTERS)) $('[data-about=drndt]').click(); }); }
+  addEventListener('click', (e) => { if (menu || dragged || flight || busy() || e.target.closest('a,button,dialog')) return; if (nearTower(e.clientX, e.clientY)) return party.fire(clock); if (key > .5) return; ray.setFromCamera({ x: e.clientX / W * 2 - 1, y: 1 - e.clientY / H * 2 }, cam); if (ray.ray.intersectsBox(LETTERS)) $('[data-about=drndt]').click(); }); }
 const to = (i) => fly(Math.floor(station / 4) * 4 + i);
 function pings(now) {
   for (const p of PING) {
@@ -452,7 +458,8 @@ const pick = (e) => { over = !!e.target.closest?.('a,button,dialog'); if (over) 
 addEventListener('pointermove', pick); addEventListener('pointerdown', pick);
 let pointed = false, over = false; addEventListener('pointermove', () => { pointed = true; }, { once: true }); addEventListener('pointerdown', () => { pointed = true; }, { once: true });
 function track() {
-  hit = null; if (!pointed || over || dragged && grab || dive > 0 || key > 2.2 && key < 26.5 || Math.abs(vel) > .02) { box.classList.remove('on'); root.classList.remove('point'); $('#pings').classList.remove('dim'); return; }
+  const spire = pointed && !over && !grab && nearTower((mx + 1) / 2 * W, (1 - my) / 2 * H); root.classList.toggle('spire', spire);
+  hit = null; if (party.group.visible || !pointed || over || dragged && grab || dive > 0 || key > 2.2 && key < 26.5 || Math.abs(vel) > .02) { box.classList.remove('on'); root.classList.remove('point'); $('#pings').classList.toggle('dim', party.group.visible); return; }
   ray.setFromCamera({ x: mx, y: my }, cam); let best = 1e9; const at = V3();
   for (const o of names) if (ray.ray.intersectBox(o.b, at)) { const d = at.distanceTo(ray.ray.origin); if (d < best) { best = d; hit = o; } }
   box.classList.toggle('on', !!hit); root.classList.toggle('point', hit?.b === LETTERS); $('#pings').classList.toggle('dim', !!hit); if (!hit) return;
@@ -520,14 +527,15 @@ function step(now) {
   const fresh = looks < most(); if (fresh) look();
   fx(dt); const boot = show(now, fresh); track(); pings(now); return boot;
 }
-window.sensor = { SFACE, swing, tick(dt) { return prog = travel(dt); }, set dive(v) { deep = !!v; dive = v; dirty = true; }, get dive() { return dive; }, path: (k) => eyeP.getPoint(k / HOME).toArray(), RING, RR, common, cam, set clock(v) { clock = v; }, go(p) { force = prog = p; dirty = true; }, get station() { return station; }, get pull() { return pull; }, get flying() { return !!flight; }, step, looks: () => looks, get prog() { return prog; } };
+window.sensor = { SFACE, party, get clock() { return clock; }, swing, tick(dt) { return prog = travel(dt); }, set dive(v) { deep = !!v; dive = v; dirty = true; }, get dive() { return dive; }, path: (k) => eyeP.getPoint(k / HOME).toArray(), RING, RR, common, cam, set clock(v) { clock = v; }, go(p) { force = prog = p; dirty = true; }, get station() { return station; }, get pull() { return pull; }, get flying() { return !!flight; }, step, looks: () => looks, get prog() { return prog; } };
 // Everything is drawn once, small and unseen, before the first frame: shaders compile and the city goes to the GPU here, not halfway through a flight
 const warm = async () => {
   const v = $('#v'), all = [], next = () => new Promise((ok) => { requestAnimationFrame(ok); setTimeout(ok, 200); }); v.style.opacity = 0; res = .15; size();
   for (const s of [scene, live3d]) s.traverse((o) => { if (o.frustumCulled) { all.push(o); o.frustumCulled = false; } });
   for (const [p, d] of [[0, 0], [STOPS[1], 0], [STOPS[2], 0], [STOPS[3], 0], [0, 1]]) {
     await next(); prog = p; dive = d; looks = 0; pose(); for (let i = 0; i < 2; i++) look();
-    fx(0); const seen = [oil, wave].map((o) => o.visible); if (p === STOPS[3]) { oil.visible = wave.visible = true; R.setRenderTarget(rtF); R.render(live3d, cam); [oil.visible, wave.visible] = seen; } looks = 14; show(performance.now(), true);
+    fx(0); const seen = [oil, wave].map((o) => o.visible); if (p === STOPS[3]) { oil.visible = wave.visible = true; R.setRenderTarget(rtF); R.render(live3d, cam); [oil.visible, wave.visible] = seen; }
+    if (!p && !d) { party.step(0, true, 0, true); R.setRenderTarget(rtF); R.render(live3d, cam); party.step(0, true, 0); } looks = 14; show(performance.now(), true);
   }
   for (const o of all) o.frustumCulled = true;
   prog = stopAt(START); dive = vel = 0; res = live; size(); looks = 0; dirty = true; last = performance.now(); t0 = START ? -1e9 : last; await next(); v.style.opacity = '';
