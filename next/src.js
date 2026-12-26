@@ -188,7 +188,7 @@ const pose = () => {
   if (stack > 0) {
     const D = 8000, tilt = .6, yaw = Math.atan2(-1800, 380), back = V3(Math.cos(yaw) * Math.cos(tilt), Math.sin(tilt), Math.sin(yaw) * Math.cos(tilt)), up = V3(-Math.cos(yaw) * Math.sin(tilt), Math.cos(tilt), -Math.sin(yaw) * Math.sin(tilt));
     const right = V3(-Math.sin(yaw), 0, Math.cos(yaw)), mid = LETTERS.getCenter(V3()), ends = [LETTERS.min, LETTERS.max, V3(LETTERS.min.x, 0, LETTERS.max.z), V3(LETTERS.max.x, 0, LETTERS.min.z), RING].flatMap((p) => { const x = V3().copy(p).sub(mid).dot(right); return p === RING ? [x - RR, x + RR] : [x]; }), a = Math.min(...ends), b = Math.max(...ends);
-    const half = (b - a) / 2 / .93 / cam.aspect, c = mid.clone().addScaledVector(right, (a + b) / 2); c.addScaledVector(up, half * clamp((H - 215 - W * .14) / H * 2 - 1, 0, .5)); const goal = back.multiplyScalar(D).add(c).add(V3(sx * -90, sy * 60, 0)), d0 = cam.position.distanceTo(mid), d1 = goal.distanceTo(mid), t0 = Math.tan(cam.fov * Math.PI / 360);
+    const half = (b - a) / 2 / .93 / cam.aspect, c = mid.clone().addScaledVector(right, (a + b) / 2); c.addScaledVector(up, half * clamp((H - (H > 520 ? 215 : 145) - W * .14) / H * 2 - 1, -.4, .5)); const goal = back.multiplyScalar(D).add(c).add(V3(sx * -90, sy * 60, 0)), d0 = cam.position.distanceTo(mid), d1 = goal.distanceTo(mid), t0 = Math.tan(cam.fov * Math.PI / 360);
     cam.position.lerp(goal, clamp((d0 * (d1 / d0) ** stack - d0) / (d1 - d0))); l.lerp(c, stack); cam.fov = 2 * Math.atan(t0 * (half / D / t0) ** stack) * 180 / Math.PI;   // distance and lens change in step, so the letters never shrink on the way in
     near = lerp(2, 3000, stack ** 4); common.haze.value = Math.max(0, cam.position.distanceTo(mid) - 1000) * stack; cam.up.set(0, 1, 0); cam.lookAt(l); cam.rotateZ(clamp(vel * 1.6, -.06, .06));
   }
@@ -204,8 +204,9 @@ const pose = () => {
 };
 const most = () => (live < 1 ? 72 : 256);                            // a weaker GPU settles sooner, so the cars stay smooth
 let res = 1, live = 1, slow = 0, late = false;                                     // live = what this GPU can fly at
-const size = () => { const d = Math.min(devicePixelRatio, 2, Math.sqrt(4.6e6 / (innerWidth * innerHeight))) * res; W = innerWidth; H = innerHeight; R.setPixelRatio(d); R.setSize(W, H, false); const w = R.domElement.width, h = R.domElement.height; [rtA, rtF, rtC, ...sum].forEach((t) => t.setSize(w, h)); rtR.setSize(w >> 1, h >> 1); glow.forEach((t) => t.setSize(w >> 2, h >> 2)); cam.aspect = W / H; out.uniforms.res.value.set(w, h); water.material.uniforms.res.value.set(w, h); dirty = true; };
-addEventListener('resize', size); size();
+// measured on the canvas itself: inside other apps (X on Android) innerHeight can be off by the height of their bars
+const size = () => { W = R.domElement.clientWidth || innerWidth; H = R.domElement.clientHeight || innerHeight; const d = Math.min(devicePixelRatio, 2, Math.sqrt(4.6e6 / (W * H))) * res; R.setPixelRatio(d); R.setSize(W, H, false); const w = R.domElement.width, h = R.domElement.height; [rtA, rtF, rtC, ...sum].forEach((t) => t.setSize(w, h)); rtR.setSize(w >> 1, h >> 1); glow.forEach((t) => t.setSize(w >> 2, h >> 2)); cam.aspect = W / H; out.uniforms.res.value.set(w, h); water.material.uniforms.res.value.set(w, h); dirty = true; };
+addEventListener('resize', size); size(); new ResizeObserver(() => { if (R.domElement.clientWidth !== W || R.domElement.clientHeight !== H) size(); }).observe(R.domElement);
 /* ---- checkpoints: each stop pulls you in. A nudge only leans the camera and it springs back; a real push breaks free and flies the whole leg ---- */
 const NEED = 340, LEAN = .012, stopAt = (n) => Math.floor(n / 4) + STOPS[((n % 4) + 4) % 4];
 // The project pages link back to their stop: /#dord, /#vantage, /#sofia

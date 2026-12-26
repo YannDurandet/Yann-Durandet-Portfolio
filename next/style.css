@@ -1,6 +1,7 @@
 *{box-sizing:border-box}html{background:#000;color:#fff;color-scheme:dark}
 body{margin:0;height:100dvh;overflow:hidden;overscroll-behavior:none;touch-action:none;overflow-x:clip;font:14px/1.4 Mono,ui-monospace,Menlo,Consolas,monospace}
-#v{background:#000 image-set(url(poster.avif) type('image/avif'),url(poster.jpg) type('image/jpeg')) center/cover}#v,#o,#pings{position:fixed;inset:0;width:100%;height:100%;display:block}#o,#pings{pointer-events:none}
+#v{background:#000 image-set(url(poster.avif) type('image/avif'),url(poster.jpg) type('image/jpeg')) center/cover}/* pinned to the bottom like the text, so an app's bar that covers the page moves both together */
+#v,#o,#pings{position:fixed;inset:auto 0 0;width:100%;height:100%;display:block}#o,#pings{pointer-events:none}
 h1,h2,p{margin:0;font-weight:400}a{color:inherit;text-decoration:none}
 section,#c,#osm{position:fixed;z-index:2}
 section{left:32px;bottom:30px;display:grid;gap:9px;transition:opacity .15s}
@@ -106,3 +107,4 @@ section,#hint,#c,#osm{user-select:none;-webkit-user-select:none}section{pointer-
 /* while the Sky Tower's fireworks are on, the picture has the screen to itself */
 section,#hint,#pings{transition:opacity .5s}.party section,.party #hint,.party #pings{opacity:0!important;pointer-events:none}.party section *,.party #pings *{pointer-events:none!important}
 @media(max-width:699.9px){#pings .nm{display:none}}
+@media(max-height:520px) and (max-width:500px){#hint{bottom:81px}}
