@@ -1,16 +1,16 @@
-// The pages search engines and shared links land on: /dord, /vantage, /sofia, /brand-identity, /web-design, /ux-design.
+// The pages search engines and shared links land on: /dord, /vantage, /sofia, /brand-identity, /web-design, /ux-design, /engineering.
 // Plain HTML with no script. Case study words come from content.mjs, service words are below. Run by build.mjs
 import { transformSync } from 'esbuild';
 import { readFileSync } from 'node:fs';
 import { CASES } from './content.mjs';
-import { S } from './about.mjs';
+import { S, CV, MAIL } from './about.mjs';
 
 export const SITE = 'https://durandet.studio';
 const e = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /* ---- who: the same person and studio on every page, tied together by @id ---- */
-const PERSON = { '@type': 'Person', '@id': `${SITE}/#yann`, name: 'Yann Durandet', url: `${SITE}/`, jobTitle: 'Brand and web designer', worksFor: { '@id': `${SITE}/#studio` }, address: { '@type': 'PostalAddress', addressLocality: 'Auckland', addressCountry: 'NZ' }, knowsAbout: ['Brand identity', 'Logo design', 'Web design', 'UX design', 'UX research', 'Design systems'], sameAs: ['https://www.linkedin.com/in/yann-durandet-web-designer/', 'https://x.com/YannDurandet', 'https://yanndurandet.me/', 'https://github.com/YannDurandet'] };
-const STUDIO = { '@type': 'Organization', '@id': `${SITE}/#studio`, name: 'DRNDT Studio', alternateName: ['DRNDT', 'Durandet Studio'], url: `${SITE}/`, logo: `${SITE}/launch/apple-touch-icon.png`, image: `${SITE}/launch/share-3d.jpg`, description: 'Brand identity, web design and UX design studio of Yann Durandet, in Auckland, New Zealand.', founder: { '@id': `${SITE}/#yann` }, address: PERSON.address, areaServed: [{ '@type': 'City', name: 'Auckland' }, { '@type': 'Country', name: 'New Zealand' }, 'Worldwide'], sameAs: ['https://instagram.com/durandet.studio'] };
+const PERSON = { '@type': 'Person', '@id': `${SITE}/#yann`, name: 'Yann Durandet', url: `${SITE}/`, jobTitle: 'Product designer and front-end engineer', email: 'durandet.yann.pro@gmail.com', worksFor: { '@id': `${SITE}/#studio` }, address: { '@type': 'PostalAddress', addressLocality: 'Auckland', addressCountry: 'NZ' }, knowsAbout: ['Product design', 'UX design', 'UX research', 'Design systems', 'Front-end engineering', 'Astro', 'React', 'Applied AI', 'Brand identity', 'Web design'], sameAs: ['https://www.linkedin.com/in/yann-durandet-web-designer/', 'https://x.com/YannDurandet', 'https://yanndurandet.me/', 'https://github.com/YannDurandet', 'https://dord.racing'] };
+const STUDIO = { '@type': 'Organization', '@id': `${SITE}/#studio`, name: 'DRNDT Studio', alternateName: ['DRNDT', 'Durandet Studio'], url: `${SITE}/`, logo: `${SITE}/launch/apple-touch-icon.png`, image: `${SITE}/launch/share-3d.jpg`, description: 'Product design, front-end engineering and applied AI by Yann Durandet, based in Auckland, New Zealand.', founder: { '@id': `${SITE}/#yann` }, address: PERSON.address, areaServed: [{ '@type': 'City', name: 'Auckland' }, { '@type': 'Country', name: 'New Zealand' }, 'Worldwide'], sameAs: ['https://instagram.com/durandet.studio'] };
 const WEBSITE = { '@type': 'WebSite', '@id': `${SITE}/#site`, name: 'DRNDT Studio', alternateName: ['DRNDT', 'Durandet Studio', 'durandet.studio'], url: `${SITE}/`, inLanguage: 'en-NZ', publisher: { '@id': `${SITE}/#studio` } };
 const ld = (...graph) => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')}</script>`;
 
@@ -40,18 +40,18 @@ export const head = ({ path, title, desc, share, shareAlt, type = 'website', gra
 ${ld(...graph)}`;
 
 export const HOME = {
-  path: '/', title: 'Brand and Web Designer in Auckland | Yann Durandet, DRNDT Studio',
-  desc: 'Brand identity, web design and UX by Yann Durandet, a designer based in Auckland, New Zealand. Fly through a 3D scan of the city, from project to project.',
+  path: '/', title: 'Product Designer and Front-End Engineer in Auckland | Yann Durandet',
+  desc: 'Yann Durandet designs products, builds the front end and works with AI. Based in Auckland. Available now for contract, fixed-term and remote work.',
   share: '/launch/share-3d.jpg', shareAlt: "The letters DRNDT standing in Auckland's harbour, in a black and white 3D scan of the city",
-  graph: [WEBSITE, STUDIO, PERSON, { '@type': 'WebPage', '@id': `${SITE}/#page`, url: `${SITE}/`, name: 'Brand and web designer in Auckland', isPartOf: { '@id': `${SITE}/#site` }, about: { '@id': `${SITE}/#studio` }, primaryImageOfPage: `${SITE}/launch/share-3d.jpg`, inLanguage: 'en-NZ' }],
+  graph: [WEBSITE, STUDIO, PERSON, { '@type': 'WebPage', '@id': `${SITE}/#page`, url: `${SITE}/`, name: 'Product designer and front-end engineer in Auckland', isPartOf: { '@id': `${SITE}/#site` }, about: { '@id': `${SITE}/#yann` }, primaryImageOfPage: `${SITE}/launch/share-3d.jpg`, inLanguage: 'en-NZ' }],
 };
 
 const WORK = {
   dord: {
-    name: 'Department of Racing Drivers', short: 'DORD', title: 'DORD: Motorsport Branding and Website | DRNDT Studio',
-    desc: 'How DORD, the Department of Racing Drivers, got its brand, website and live race calendar. A motorsport media platform designed by Yann Durandet in Auckland.',
-    alt: 'The DORD logo hanging over Queen Street, in a blue 3D scan of Auckland', colors: ['#fff', '#1555f1'], services: ['brand-identity', 'web-design'],
-    figures: { 'How it evolved.': [['dord-motorsport-brand-and-race-calendar', 800, 1600, 1000, 'DORD wordmark with a racing car, beside a race calendar listing Formula 1, BTCC, IMSA and NASCAR rounds']] },
+    name: 'Department of Racing Drivers', short: 'DORD', title: 'DORD: Designed and Built Motorsport Calendar | DRNDT Studio',
+    desc: 'DORD is a live 2027 motorsport calendar Yann Durandet designed, built and maintains: 26 championships, about 760 pages, Astro on Cloudflare.',
+    alt: 'The DORD logo hanging over Queen Street, in a blue 3D scan of Auckland', colors: ['#fff', '#1555f1'], services: ['engineering', 'web-design', 'brand-identity'],
+    figures: { 'The brand and the pages.': [['dord-motorsport-brand-and-race-calendar', 800, 1600, 1000, 'DORD wordmark with a racing car, beside a race calendar listing Formula 1, BTCC, IMSA and NASCAR rounds']] },
   },
   vantage: {
     name: 'Vantage Automobiles', short: 'Vantage', title: 'Vantage Automobiles: Brand Identity Case Study | DRNDT Studio',
@@ -60,8 +60,8 @@ const WORK = {
     figures: { 'What I built.': [['vantage-automobiles-logo', 800, 1600, 1000, 'Vantage logo in cream on dark blue, the V drawn with a hammer head']] },
   },
   sofia: {
-    name: 'Sofia by SGS', short: 'Sofia', title: 'Sofia by SGS: Enterprise UX Redesign | DRNDT Studio',
-    desc: 'A two-year UX and UI redesign of the SGS oil condition monitoring platform, used by 97,000 people across 40+ countries. One designer, every screen.',
+    name: 'Sofia by SGS', short: 'Sofia', title: 'Sofia by SGS: Enterprise UX for 97,000 Daily Users | DRNDT Studio',
+    desc: 'A two-year UX and UI redesign of the SGS oil condition monitoring platform: 97,000 daily users, 17+ languages, 40+ countries. Sole designer, every screen.',
     alt: 'The Sofia logo beside the Sky Tower, in an orange 3D scan of Auckland', colors: ['#32484f', '#eef4f3'], services: ['ux-design'],
     sheet: 'radial-gradient(90% 60% at 88% 0,rgb(28,70,92),transparent),radial-gradient(80% 55% at 0 42%,rgb(74,99,104),transparent),radial-gradient(90% 60% at 60% 100%,rgb(40,41,42),transparent),rgb(50,72,79)',
     figures: {
@@ -94,18 +94,30 @@ const SERVICES = {
       ['What you get.', [['Design', 'Every page drawn for your business, on phone and desktop. No template underneath.'], ['Build', 'The real thing, live on your own domain.'], ['Search', 'Clean structure, proper titles, fast pages. The groundwork for Google is part of the job.'], ['Accessibility', 'Readable contrast, keyboard access, and motion that stops for people who ask it to.']]],
       ['See for yourself.', ['You are on the demo. The home page of this site is a 3D scan of Auckland built from real map and terrain data, with every project standing somewhere in the city.', 'This page is the opposite: plain, light, and there before you notice it loading. Knowing which one a page needs is most of the work.']],
       ['How it goes.', [['Discovery', 'What the site has to do, for whom, and what is in the way today.'], ['Iteration', 'High-fidelity prototypes you can click, and short feedback loops.'], ['Handoff', 'A finished site, with the documentation to keep it that way.']]],
+      ['Built, not only drawn.', ['I design the site and I build it. DORD runs on Astro and Cloudflare, with timezone localisation, search, themes, a service worker, calendar feeds and technical SEO.']],
     ], work: ['dord'],
   },
   'ux-design': {
     name: 'UX design', h1: 'UX and product design in Auckland', title: 'UX and Product Design in Auckland | DRNDT Studio',
-    desc: 'UX audits, information architecture, design systems and interface design by Yann Durandet in Auckland. Sole designer behind a platform used by 97,000 people.',
+    desc: 'UX audits, information architecture, design systems and interface design by Yann Durandet in Auckland. Sole designer behind a platform with 97,000 daily users.',
     alt: 'Auckland and the letters DRNDT seen from straight above, in a black and white 3D scan',
     lead: 'For software that works, technically, and that people still struggle with.',
     blocks: [
       ['What you get.', [['UX audit', 'Every screen and every flow mapped, with what is broken and what it costs you.'], ['Information architecture', 'Navigation built around what people come to do, not around the database.'], ['Interface design', 'High-fidelity screens for every size you support.'], ['Component library', 'Documented parts your developers can reuse, so the next feature matches the last one.'], ['Design QA', 'I stay through the build, until what ships is what was designed.']]],
-      ['Tested at scale.', ['For two years I was the only designer on Sofia, the SGS platform for oil condition monitoring: 97,000 users, 40+ countries, 17+ languages.', 'I audited it, rebuilt the navigation, designed its first component library and redrew every screen. It shipped worldwide without a single major regression in user feedback.']],
+      ['Tested at scale.', ['For two years I was the sole designer on Sofia, the SGS platform for oil condition monitoring: 97,000 daily users, 40+ countries, 17+ languages.', 'I audited it, rebuilt the navigation, designed its first component library and redrew every screen. It shipped worldwide without a single major regression in user feedback.']],
       ['When it makes sense.', ['Support keeps answering the same questions. New features take longer because nothing matches. Or nobody has ever looked at the product as a whole.']],
     ], work: ['sofia'],
+  },
+  engineering: {
+    name: 'Engineering and AI', h1: 'Front-end engineering and applied AI in Auckland', title: 'Front-End Engineering and Applied AI in Auckland | Yann Durandet',
+    desc: 'Astro, React, HTML, CSS, JavaScript, Python, Git and Cloudflare, plus LLMs and MCP workflows. Yann Durandet designs the product and builds it. Based in Auckland, available now.',
+    alt: 'The letters DRNDT standing in Auckland harbour, in a black and white 3D scan of the city',
+    lead: 'I design the product, then I build it. Front-end engineering, and AI where it actually helps.',
+    blocks: [
+      ['What I use.', [['Front end', 'Astro, React, HTML, CSS and JavaScript. Responsive sites that stay fast on a phone.'], ['Other tools', 'Python, Git and GitHub, Cloudflare, technical SEO, service workers.'], ['Design tools', 'Figma and Affinity, from first layout through to design QA.'], ['Applied AI', 'LLMs including Claude, Grok, Mistral and Hermes. Agentic workflows and MCP server integration. AI-assisted development.']]],
+      ['Proof, live.', ['DORD is the clearest example. I designed, built and still maintain a 2027 motorsport calendar for 26 championships: about 760 pages, including 554 event pages and 139 track guides. Astro, hosted on Cloudflare, with timezone localisation, search and filtering, dark and light themes, a service worker, calendar feeds, a newsletter, and technical SEO.', 'This portfolio is the other one: a 3D scan of Auckland on the home page, and plain pages behind it for search.']],
+      ['How I work with teams.', ['I can join as a product designer who ships front-end code, or as a front-end engineer who can own the interface. Available now for contract, fixed-term and remote work.']],
+    ], work: ['dord'],
   },
 };
 
@@ -147,14 +159,14 @@ ${pic.html}
 ${body}
 </main>
 <footer>
-<p class="end">${e(d.cta || 'Have a project in mind?')}</p>
-<p><a class="chip" href="${S.at(-1)[1]}">Email me</a></p>
-<ul class="row">${S.slice(0, -1).map(([k, u]) => `<li><a href="${u}">${k}</a></li>`).join('')}<li><a href="https://yanndurandet.me/blog/">Blog</a></li></ul>
+<p class="end">${e(d.cta || 'Available now for contract, fixed-term and remote work.')}</p>
+<p><a class="chip" href="${MAIL}">Work with me</a></p>
+<ul class="row">${S.slice(0, -1).map(([k, u]) => `<li><a href="${u}">${k}</a></li>`).join('')}<li><a href="${CV}">Download CV</a></li><li><a href="https://yanndurandet.me/blog/">Blog</a></li></ul>
 <h2>Work</h2>
 <ul class="row">${links(Object.keys(WORK).filter((k) => k !== id), WORK, 'name')}</ul>
 <h2>Services</h2>
 <ul class="row">${links(Object.keys(SERVICES).filter((k) => k !== id), SERVICES, 'name')}</ul>
-<p>Yann Durandet, Auckland, New Zealand. Working worldwide.</p>
+<p>Yann Durandet, Auckland, New Zealand. Available now for contract, fixed-term and remote work.</p>
 </footer>
 </div>
 <!--/email_off--></body>
@@ -182,9 +194,9 @@ export const sitemap = (changed) => `<?xml version="1.0" encoding="UTF-8"?>
 ${[{ path: '/', images: [] }, ...PAGES].map((p) => `<url><loc>${SITE}${p.path}</loc><lastmod>${changed(p.path)}</lastmod>${(p.path === '/' ? ['/launch/share-3d.jpg'] : p.images.map((i) => `/work/${i}.jpg`)).map((i) => `<image:image><image:loc>${SITE}${i}</image:loc></image:image>`).join('')}</url>`).join('\n')}
 </urlset>
 `;
-export const llms = () => `# DRNDT Studio
+export const llms = () => `# Yann Durandet
 
-> The studio of Yann Durandet, a brand and web designer based in Auckland, New Zealand. Brand identity, web design and UX design, for clients in New Zealand and worldwide.
+> Product designer and front-end engineer based in Auckland, New Zealand. Design, front-end engineering and applied AI. Available now for contract, fixed-term and remote work.
 
 ## Work
 
@@ -196,6 +208,7 @@ ${Object.entries(SERVICES).map(([k, s]) => `- [${s.name}](${SITE}/${k}): ${s.des
 
 ## Contact
 
-${S.map(([k, u]) => `- [${k.includes('@') ? 'Email' : k}](${u})`).join('\n')}
+${S.map(([k, u]) => `- [${k}](${u})`).join('\n')}
+- [Download CV](${SITE}${CV})
 - [Blog](https://yanndurandet.me/blog/)
 `;
