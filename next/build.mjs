@@ -22,6 +22,7 @@ for (const f of FILES) copyFileSync(from(f), to(V + f));
 for (const f of ['og.jpg', 'favicon.svg', 'favicon.ico', 'apple-touch-icon.png']) copyFileSync(from(f), to(f));
 for (const f of ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'og.jpg']) copyFileSync(from(f), root(f));   // browsers and old links also ask for these at the top level
 copyFileSync(from('og.jpg'), to('share-3d.jpg'));   // X and others cache share images by address: give a new picture a new name
+copyFileSync(from('Yann_Durandet_CV.pdf'), root('Yann_Durandet_CV.pdf'));
 
 // The page is served at /, its files stay in /launch/
 let html = readFileSync(from('index.html'), 'utf8');

@@ -1,6 +1,6 @@
 # CLAUDE.md: working agreements for durandet.studio
 
-The site is a 3D Auckland in black and white. DRNDT stands in the harbour, and scrolling flies to DORD, Vantage and Sofia, each with an About panel. Without 3D it becomes a page of stills. Next to it are plain pages for search engines (`/dord`, `/vantage`, `/sofia`, `/brand-identity`, `/web-design`, `/ux-design`). How it all fits together is in the README, under "The live site".
+The site is a 3D Auckland in black and white. DRNDT stands in the harbour, and scrolling flies to DORD, Vantage and Sofia, each with an About panel. Without 3D it becomes a page of stills. Next to it are plain pages for search engines (`/dord`, `/vantage`, `/sofia`, `/brand-identity`, `/web-design`, `/ux-design`, `/engineering`). How it all fits together is in the README, under "The live site".
 
 ## Where to edit
 
