@@ -10,8 +10,9 @@
 /services / 301
 /about / 301
 /contact / 301
-/portfolio / 301
+/portfolio /projects 301
+/gallery /projects 301
 /portfolio/branding /brand-identity 301
 /portfolio/web /web-design 301
-/portfolio/* / 301
+/portfolio/* /projects 301
 /blog https://yanndurandet.me/blog/ 301

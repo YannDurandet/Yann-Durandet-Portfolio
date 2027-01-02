@@ -9,6 +9,7 @@
     if (root.classList.contains('ready') && note(why)) return location.reload();   // it was running: start over without it
     root.classList.remove('fly', 'at-b', 'at-v', 'at-s', 'reading', 'diving', 'ready');
     root.classList.add('flat');
+    if (location.hash === '#projects') { location.replace('/projects'); return; }
     const to = { '#dord': 'b', '#vantage': 'v2', '#sofia': 's' }[location.hash];   // the project pages link to their stop
     document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: here + 'flat.css', onload: () => to && document.getElementById(to).scrollIntoView({ behavior: 'instant' }) }));
     for (const d of document.querySelectorAll('dialog')) { d.classList.remove('out'); if (d.open) d.close(); d.querySelector('.read,.swim').removeAttribute('style'); }

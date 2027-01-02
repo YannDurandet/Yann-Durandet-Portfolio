@@ -2,6 +2,7 @@ import { TOWER_GLSL } from './tower.js';
 import { fireworks } from './fireworks.js';
 import { CAR_GLSL } from './cars.js';
 import { DIR, GATE, RING, RR, SGATE, SK, SW, TOWER, VDIR, VGATE } from './places.js';
+import { createYard, YARD } from './yard.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -102,8 +103,8 @@ const add = pass({ a: { value: null }, b: { value: null }, first: { value: 1 } }
 // what is bright enough to glow, taken once at a quarter of the size. Blurring the full picture directly cost 40 ms a frame on a MacBook
 const lit = pass({ a: { value: null }, n: { value: 1 }, px: { value: new THREE.Vector2() } }, 'uniform sampler2D a; uniform float n; uniform vec2 px; void main(){ float s = 0.; for (int i = 0; i < 16; i++) s += max(min(texture2D(a, u + (vec2(i % 4, i / 4) - 1.5) * px).r / n, 8.) - 1.05, 0.); gl_FragColor = vec4(s / 16.); }');
 const blur = pass({ a: { value: null }, d: { value: new THREE.Vector2() }, q: { value: 0 } }, 'uniform sampler2D a; uniform vec2 d; uniform float q; void main(){ float s = 0., t = 0.; for (int i = -20; i <= 20; i++){ float w = q > .5 ? exp(-float(i * i) * .0125) : exp(-abs(float(i)) * .16); s += w * texture2D(a, u + d * float(i)).r; t += w; } gl_FragColor = vec4(s / t); }');
-const out = pass({ g3: { value: null }, halo: { value: 0 }, a: { value: null }, g: { value: null }, g2: { value: null }, gain: { value: 1.35 }, n: { value: 1 }, boot: { value: 1 }, roof: { value: 0 }, speed: { value: 0 }, vp: { value: new THREE.Vector2(.5, .5) }, flip: { value: 0 }, pa: { value: 0 }, pb: { value: 0 }, face: { value: new THREE.Matrix3() }, f: { value: rtF.texture }, sky: { value: rtC.texture }, fire: { value: 0 }, res: { value: new THREE.Vector2() }, seed: { value: 1 } },
-  `uniform sampler2D a, g, g2, g3, f, sky; uniform float fire, roof, halo, gain, n, boot, speed, flip, seed; uniform vec2 res, vp; uniform float pa, pb; uniform mat3 face;
+const out = pass({ g3: { value: null }, halo: { value: 0 }, a: { value: null }, g: { value: null }, g2: { value: null }, gain: { value: 1.35 }, n: { value: 1 }, boot: { value: 1 }, roof: { value: 0 }, speed: { value: 0 }, vp: { value: new THREE.Vector2(.5, .5) }, flip: { value: 0 }, pa: { value: 0 }, pb: { value: 0 }, face: { value: new THREE.Matrix3() }, f: { value: rtF.texture }, sky: { value: rtC.texture }, fire: { value: 0 }, res: { value: new THREE.Vector2() }, seed: { value: 1 }, yard: { value: null }, yardDep: { value: null }, cityDep: { value: rtA.depthTexture }, yardOn: { value: 0 } },
+  `uniform sampler2D a, g, g2, g3, f, sky, yard, yardDep, cityDep; uniform float fire, roof, halo, gain, n, boot, speed, flip, seed, yardOn; uniform vec2 res, vp; uniform float pa, pb; uniform mat3 face;
   float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   // the mesh gradient of the Sofia app icon: teal from the top right, pale sage on the left, charcoal underneath
   vec3 mesh(vec2 p){
@@ -137,6 +138,7 @@ const out = pass({ g3: { value: null }, halo: { value: 0 }, a: { value: null }, 
     vec4 tag = texture2D(a, u) / n; vec3 word = vec3(tag.gb, 1. - tag.a) * (1. - car.a) + vec3(0., max(car.g, 0.), car.b); word.x = min(1., word.x + max(-car.g, 0.));
     vec3 col = see(step(0., flip * (asp + 1.1) - s) > .5 ? pb : pa, c, word);
     if (fire > .5) col = 1. - (1. - clamp(col, 0., 1.)) * exp(-1.5 * texture2D(sky, u).rgb);
+    if (yardOn > 0.) { vec4 y = texture2D(yard, u); if (texture2D(yardDep, u).r < texture2D(cityDep, u).r) col = col * (1. - y.a) + y.rgb; col *= 1. - .8 * yardOn * max(smoothstep(.36, .2, u.y) * (asp < 1. ? 1. : smoothstep(.34, .2, u.x)), smoothstep(.17, .08, u.y)); }
     col += (j - .5) * .035;
     gl_FragColor = vec4(col, 1.); }`);
 const draw = (m, rt) => { quad.material = m; R.setRenderTarget(rt); R.render(qs, qc); };
@@ -200,18 +202,30 @@ const pose = () => {
   if (dive > 0) {                                                    // straight down on the water in front of the letters, panning as the text scrolls
     const e = ease(dive), D = 4600, fov = 2 * Math.atan(overWater() * H / 2 / D) * 180 / Math.PI, mpp = overWater();   // a long lens, so the T sits square in its ring
     cam.position.lerpVectors(cam.position, V3(70 + sx * 14, D, -372 - mpp * (H / 2 + deepScroll) + sy * 10), e); cam.quaternion.slerp(new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), Math.PI).multiply(new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), -Math.PI / 2)), e); cam.fov = lerp(cam.fov, fov, e);
-  } if (orbit) { near = lerp(near, 60, orbit.w); common.haze.value *= 1 - orbit.w; } cam.near = lerp(near, 900, dive ** 3); fxu.nf.value.x = cam.near; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  } if (orbit) { near = lerp(near, 60, orbit.w); common.haze.value *= 1 - orbit.w; } cam.near = lerp(near, 900, dive ** 3);
+  if (yard.on) { const e = yard.pose(sx, sy, swing); common.haze.value *= 1 - e; out.uniforms.roof.value *= 1 - e; }
+  fxu.nf.value.x = cam.near; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
 };
 const most = () => (live < 1 ? 72 : 256);                            // a weaker GPU settles sooner, so the cars stay smooth
 let res = 1, live = 1, slow = 0, late = false;                                     // live = what this GPU can fly at
 // measured on the canvas itself: inside other apps (X on Android) innerHeight can be off by the height of their bars
+// the projects in the harbour are in colour: a picture of their own, only as big as the screen once somebody goes there
+const rtY = new THREE.WebGLRenderTarget(4, 4, { samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
+out.uniforms.yard.value = rtY.texture; out.uniforms.yardDep.value = rtY.depthTexture;
 const size = () => { W = R.domElement.clientWidth || innerWidth; H = R.domElement.clientHeight || innerHeight; const d = Math.min(devicePixelRatio, 2, Math.sqrt(4.6e6 / (W * H))) * res; R.setPixelRatio(d); R.setSize(W, H, false); const w = R.domElement.width, h = R.domElement.height; [rtA, rtF, rtC, ...sum].forEach((t) => t.setSize(w, h)); rtR.setSize(w >> 1, h >> 1); glow.forEach((t) => t.setSize(w >> 2, h >> 2)); cam.aspect = W / H; out.uniforms.res.value.set(w, h); water.material.uniforms.res.value.set(w, h); dirty = true; };
 addEventListener('resize', size); size(); new ResizeObserver(() => { if (R.domElement.clientWidth !== W || R.domElement.clientHeight !== H) size(); }).observe(R.domElement);
 /* ---- checkpoints: each stop pulls you in. A nudge only leans the camera and it springs back; a real push breaks free and flies the whole leg ---- */
 const NEED = 340, LEAN = .012, stopAt = (n) => Math.floor(n / 4) + STOPS[((n % 4) + 4) % 4];
 // The project pages link back to their stop: /#dord, /#vantage, /#sofia
 const START = Math.max(0, ['', '#dord', '#vantage', '#sofia'].indexOf(location.hash));
-let station = START, flight = null, pull = 0, lean = 0, held = false, force = null, quiet = 0, calm = true, trail = 0, settle = 0;
+const yard = createYard({ THREE, renderer: R, cam, still, root: document.documentElement, changed: () => { dirty = true; } }), toYard = () => { if (yard.on || flight || orbit || dive > 0) return; document.querySelector('.fan:popover-open')?.hidePopover(); yard.enter(); };
+const YARDED = location.hash === '#projects'; if (YARDED) { document.documentElement.classList.add('yard'); if (Q.has('manual')) yard.enter(true); }
+document.querySelector('[data-yard]')?.addEventListener('click', (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); toYard(); });
+document.querySelector('[data-yard-open]').addEventListener('click', () => yard.fill());   // before the sheet opens
+const offYard = () => { yard.leave(); calm = false; quiet = performance.now(); settle = quiet + 700; pull = 0; };
+document.querySelector('[data-yard-back]').addEventListener('click', (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); offYard(); });
+const along = (dir) => { if (!yard.here || yard.moving) return; yard.next(dir); calm = false; settle = performance.now() + 500; };
+let station = START, flight = null, pull = 0, lean = 0, held = false, force = null, quiet = 0, calm = true, trail = 0, settle = 0, nudge = 0;
 const glide = (x, tour) => { const a = x ** (tour ? 1.45 : 1.9), b = (1 - x) ** (tour ? 1.6 : 2.5);   // the harbour tour doesn't rush its middle, where Devonport is
   return a / (a + b); };
 const top = () => station % 4 === 0;                                  // the loop only runs forwards: Sofia leads on to DRNDT, but DRNDT is the top of the page
@@ -232,10 +246,11 @@ function fly(n) {
 function shove(d) { if (flight) return; pull = clamp(pull + d, top() ? 0 : -NEED, NEED); if (Math.abs(pull) >= NEED) fly(station + Math.sign(pull)); }
 const busy = () => !!document.querySelector('dialog[open]');
 addEventListener('wheel', (e) => {
-  if (busy() || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault();
-  const d = e.deltaY * [1, 40, innerHeight][e.deltaMode], now = performance.now(), size = Math.abs(d);
+  const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY); if (busy() || e.ctrlKey || sideways && !yard.on) return; e.preventDefault();
+  const d = (sideways ? e.deltaX : e.deltaY) * [1, 40, innerHeight][e.deltaMode], now = performance.now(), size = Math.abs(d);
   // A trackpad keeps coasting after the fingers lift. That tail must not count as a new push: wait for a pause, or for the scroll to pick up again.
   if (!calm && !flight && now > settle && (now - quiet > 140 || size > 12 && size > trail * 1.6)) calm = true;
+  if (yard.on) { if (now - quiet > 200) nudge = 0; quiet = now; trail = Math.max(size, trail * .9); if (calm && Math.abs(nudge += d) > 50) { along(Math.sign(nudge)); nudge = 0; } return; }
   quiet = now; trail = Math.max(size, trail * .9); if (calm) shove(clamp(d, -110, 110));
 }, { passive: false });
 // Click and drag: the view gives like it is on a rubber band, and springs back to the project on release
@@ -254,10 +269,12 @@ function spring(dt) {
 }
 let ty = null; const loose = (e) => !busy() && e.touches.length === 1;
 addEventListener('touchstart', (e) => { ty = loose(e) ? e.touches[0].clientY : null; held = ty !== null; }, { passive: true });
-addEventListener('touchmove', (e) => { if (ty === null || !loose(e)) return; e.preventDefault(); const y = e.touches[0].clientY; shove((ty - y) * 3); ty = flight ? null : y; }, { passive: false });
+addEventListener('touchmove', (e) => { if (ty === null || !loose(e)) return; e.preventDefault(); const y = e.touches[0].clientY; if (yard.on) { if (Math.abs(ty - y) > 28) { along(ty > y ? 1 : -1); ty = null; } return; } shove((ty - y) * 3); ty = flight ? null : y; }, { passive: false });
 for (const n of ['touchend', 'touchcancel']) addEventListener(n, () => { held = false; ty = null; });
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') homeward(); if (busy() || e.metaKey || e.ctrlKey || e.altKey || e.key === ' ' && e.target.closest?.('a,button')) return; const base = Math.floor(station / 4) * 4;
+  if (e.key === 'Escape') { homeward(); if (yard.here && !busy()) offYard(); } if (busy() || e.metaKey || e.ctrlKey || e.altKey || e.key === ' ' && e.target.closest?.('a,button')) return;
+  if (yard.on) { const d = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ' ': e.shiftKey ? -1 : 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key]; if (d) { e.preventDefault(); along(d); } return; }
+  const base = Math.floor(station / 4) * 4;
   const n = { ArrowDown: station + 1, PageDown: station + 1, ' ': station + (e.shiftKey ? -1 : 1), ArrowUp: station - 1, PageUp: station - 1, Home: base, End: base + 3 }[e.key]; if (n === undefined) return; e.preventDefault(); if (!e.repeat) fly(n);
 });
 function travel(dt) {
@@ -357,7 +374,7 @@ function fx(dt) {
     const d = (((clock * 62 - c.o + 430) % LOOP) + LOOP) % LOOP, on = d < 730 && key < 17.4, u = clamp(d / LEN, 0, .999), p = QUEEN.getPointAt(u), g = QUEEN.getTangentAt(u), x = c.x + Math.sin(clock * .9 + c.w) * .8;
     p.x += g.z * x; p.z -= g.x * x; p.y += .12; qt.setFromAxisAngle(cam.up, Math.atan2(g.x, g.z) + Math.cos(clock * .9 + c.w) * .012); m4.compose(p, qt, on ? ONE : V3(0, 0, 0)); cars.setMatrixAt(i, m4); shade.setMatrixAt(i, m4); wake.setMatrixAt(i, still ? m4.clone().scale(V3(0, 0, 0)) : m4);
   });
-  for (const m of [cars, shade, wake]) { m.instanceMatrix.needsUpdate = true; m.visible = key > 3 && key < 11.6; } beam.visible = (key < 5 || key > 22) && dive < .98; beam.material.uniforms.amp.value = 1 - dive;
+  for (const m of [cars, shade, wake]) { m.instanceMatrix.needsUpdate = true; m.visible = key > 3 && key < 11.6; } beam.visible = (key < 5 || key > 22) && dive < .98; beam.material.uniforms.amp.value = (1 - dive) * (1 - yard.mix);
   sofiaFx(); party.step(clock, key < 5 || key > 22 || !!orbit); sea.visible = dive > .01; sea.material.uniforms.unit.value = overWater(); sea.material.uniforms.amp.value = ease(clamp(dive * 1.4)); sea.material.uniforms.land.value = ease(clamp((dive - .74) / .2));
   R.setRenderTarget(rtF); R.setClearColor(0, 0); R.clear(); R.render(live3d, cam); if (party.group.visible) { R.setRenderTarget(rtC); R.clear(); R.render(party.group, cam); } R.setClearColor(0, 1); out.uniforms.fire.value = party.group.visible ? 1 : 0;   // fireworks are in colour, so they get a picture of their own
 }
@@ -380,6 +397,7 @@ function look() { if (looks === 1) gather(true); north.visible = (key > 17 && ke
   R.setRenderTarget(rtA); R.setClearColor(0, 1); R.clear(); R.render(scene, cam); cam.clearViewOffset();
   if (looks) gather(false); looks++;
 }
+const paintYard = () => { if (rtY.width !== rtA.width || rtY.height !== rtA.height) rtY.setSize(rtA.width, rtA.height); R.setRenderTarget(rtY); R.setClearColor(0, 0); R.clear(); yard.draw(); R.setClearColor(0, 1); };
 function show(now, fresh) {
   const boot = still ? 1 : clamp((now - t0 - 150) / 1500), p = V3().copy(cam.position).add(cam.getWorldDirection(V3()).multiplyScalar(100)).project(cam);
   // the front plane of the Sofia mark as the camera sees it, so its gradient sticks to the metal
@@ -397,6 +415,7 @@ function show(now, fresh) {
       smear(glow[4], glow[2], .28, 0, 1); smear(glow[2], glow[3], 0, .28, 1); smear(glow[3], glow[2], 1.9, 0, 1); smear(glow[2], glow[3], 0, 1.9, 1); }
   }
   o.g.value = glow[0].texture; o.g2.value = glow[1].texture; o.g3.value = glow[3].texture;
+  if (yard.mix > 0) paintYard(); o.yardOn.value = yard.mix; o.gain.value = lerp(o.gain.value, 1.25, ease(yard.mix));
   draw(out, null); return boot;
 }
 
@@ -405,26 +424,27 @@ const names = built.names.map(([n, h, x0, z0, x1, z1]) => ({ n, h, b: new THREE.
 const LETTERS = new THREE.Box3(V3(...built.letters[0]), V3(...built.letters[1])); names.push({ n: 'DRNDT Studio', b: LETTERS });
 /* ---- pings: where each project is ---- */
 const CH = 9.6;   // one character of 16px IBM Plex Mono
-const PING = [['b', GATE, '#6f9dff', 'DORD'], ['v', VGATE, '#e7e2cd', 'Vantage'], ['s', V3(-392, 40, 740), '#ff6a2b', 'Sofia']].map(([id, at, col, name], i) => {
-  const el = document.createElementNS('http://www.w3.org/2000/svg', 'a'), top = [90, 230, innerWidth < 700 ? 60 : 170][i]; el.setAttribute('href', `#${id}`); el.setAttribute('aria-label', `Fly to ${name}`); el.style.color = col;
-  el.innerHTML = `<rect x="-8" y="-28" width="${name.length * CH + 26}" height="44" fill="transparent"/><path class="beam"/><g class="rings"><ellipse/><ellipse/><ellipse/></g><path class="dot" d="M0 -5L5 0L0 5L-5 0Z"/><text class="nm" x="12" y="5">${name}</text>`;
-  $('#pings').prepend(el); el.addEventListener('click', (e) => { e.preventDefault(); if (nearTower(e.clientX, e.clientY, 11) /* on a phone the names lie across the tower */) celebrate(); else to(i + 1); }); return { el, at, top, w: name.length * CH, long: name.length * CH, k: [9, 15, 21][i], beam: el.querySelector('.beam'), rings: [...el.querySelectorAll('ellipse')], dot: [...el.querySelectorAll('.dot,.nm,rect')] };
+const PING = [['b', GATE, '#6f9dff', 'DORD'], ['v', VGATE, '#e7e2cd', 'Vantage'], ['s', V3(-392, 40, 740), '#ff6a2b', 'Sofia'], ['p', V3(YARD.x + 75, 4, YARD.z + 10), '#ffffff', 'Projects']].map(([id, at, col, name], i) => {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', 'a'), top = [90, 230, innerWidth < 700 ? 60 : 170, 120][i]; el.setAttribute('href', id === 'p' ? '#projects' : `#${id}`); el.setAttribute('aria-label', `Fly to ${name}`); el.style.color = col;
+  el.innerHTML = `<rect x="${id === 'p' ? -name.length * CH - 18 : -8}" y="-28" width="${name.length * CH + 26}" height="44" fill="transparent"/><path class="beam"/><g class="rings"><ellipse/><ellipse/><ellipse/></g><path class="dot" d="M0 -5L5 0L0 5L-5 0Z"/><text class="nm" ${id === 'p' ? 'x="-12" text-anchor="end"' : 'x="12"'} y="5">${name}</text>`;
+  $('#pings').prepend(el); el.addEventListener('click', (e) => { e.preventDefault(); if (nearTower(e.clientX, e.clientY, 11) /* on a phone the names lie across the tower */) celebrate(); else if (id === 'p') toYard(); else to(i + 1); }); return { el, at, top, w: name.length * CH, long: name.length * CH, k: [9, 15, 21, 0][i], yard: id === 'p', beam: el.querySelector('.beam'), rings: [...el.querySelectorAll('ellipse')], dot: [...el.querySelectorAll('.dot,.nm,rect')] };
 });
 // The Sky Tower has a secret. It is thin from the harbour, so anything close to it on screen counts
-const nearTower = (x, y, reach = 20) => { if (still || paused || flight || orbit || dive > 0 || busy() || !(key < .5 || key > HOME - .5)) return false;
+const nearTower = (x, y, reach = 20) => { if (still || paused || flight || orbit || yard.on || dive > 0 || busy() || !(key < .5 || key > HOME - .5)) return false;
   const [a, b] = [TOWER.y, 328].map((h) => { const p = V3(TOWER.x, h, TOWER.z).project(cam); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; }), t = clamp(((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2));
   return Math.hypot(x - lerp(a[0], b[0], t), y - lerp(a[1], b[1], t)) < Math.max(reach, Math.abs(b[1] - a[1]) * .05); };
 // Clicking the letters opens their About. A click that only closes the contact menu doesn't count
 { let menu = false; addEventListener('pointerdown', () => { menu = !!$('.fan:popover-open'); }, true);
-  addEventListener('click', (e) => { if (menu || dragged || busy() || e.target.closest('a,button,dialog')) return; if (orbit) return homeward(); if (nearTower(e.clientX, e.clientY)) return celebrate(); if (flight || key > .5) return; ray.setFromCamera({ x: e.clientX / W * 2 - 1, y: 1 - e.clientY / H * 2 }, cam); if (ray.ray.intersectsBox(LETTERS)) $('[data-about=drndt]').click(); }); }
+  addEventListener('click', (e) => { if (menu || dragged || busy() || e.target.closest('a,button,dialog')) return; if (yard.on) return yard.click(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2); if (orbit) return homeward(); if (nearTower(e.clientX, e.clientY)) return celebrate(); if (flight || key > .5) return; ray.setFromCamera({ x: e.clientX / W * 2 - 1, y: 1 - e.clientY / H * 2 }, cam); if (ray.ray.intersectsBox(LETTERS)) $('[data-about=drndt]').click(); }); }
 const to = (i) => fly(Math.floor(station / 4) * 4 + i);
 let small = null;
 function pings(now) {
-  if (small !== W < 700) { small = W < 700; for (const p of PING) { const r = p.el.querySelector('rect'); p.w = small ? 0 : p.long; r.setAttribute('x', small ? -20 : -8); r.setAttribute('width', small ? 40 : p.long + 26); } }   // phones only get the pings: the names would cover the tower
+  if (small !== W < 700) { small = W < 700; for (const p of PING) { const r = p.el.querySelector('rect'); p.w = small ? 0 : p.long; r.setAttribute('x', small ? -20 : p.yard ? -p.long - 18 : -8); r.setAttribute('width', small ? 40 : p.long + 26); } }   // phones only get the pings: the names would cover the tower
   for (const p of PING) {
-    const near = p.at.distanceTo(cam.position), show = near > (p.k === 21 ? 900 : 90) && (key > 25.5 || key < p.k - .4) && !(key > 4 && key < 25 && p.k === 21) && !(p.k === 15 && key > 7 && key < 9.7), a = p.at.clone().project(cam), b = p.at.clone().setY(p.at.y + p.top * clamp(near / 700, .25, 1)).project(cam), vis = show && dive < .02 && a.z < 1 && Math.abs(a.x) < 1.1 && b.y < 1.1; p.el.style.display = vis ? '' : 'none'; p.tag = null; if (!vis) continue;
+    const near = p.at.distanceTo(cam.position), show = yard.on ? false : p.yard ? (key < 2 || key > 26) && Math.abs(p.at.clone().project(cam).x) < .96 : near > (p.k === 21 ? 900 : 90) && (key > 25.5 || key < p.k - .4) && !(key > 4 && key < 25 && p.k === 21) && !(p.k === 15 && key > 7 && key < 9.7), a = p.at.clone().project(cam), b = p.at.clone().setY(p.at.y + p.top * clamp(near / 700, .25, 1)).project(cam), vis = show && dive < .02 && a.z < 1 && Math.abs(a.x) < 1.1 && b.y < 1.1; p.el.style.display = vis ? '' : 'none'; p.tag = null; if (!vis) continue;
     const X = (a.x + 1) / 2 * W, Y = (1 - a.y) / 2 * H, T = Math.max(40, (1 - b.y) / 2 * H), e = p.at.clone().add(V3(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar((small ? 45 : 110) * clamp(near / 1500, .12, 1))).project(cam), rx = Math.abs(e.x - a.x) / 2 * W, tilt = clamp(Math.abs(cam.getWorldDirection(V3()).y) * 1.05, .16, 1);
-    p.tag = [X - 14, T - 16, X + p.w + 22, T + 14]; p.beam.setAttribute('d', `M${X} ${Y}V${T + 5}`); p.dot.forEach((d) => { d.style.translate = `${X}px ${T}px`; });
+    // Projects stands near the right edge, so its name is on the left
+    p.tag = p.yard ? [X - p.w - 22, T - 16, X + 14, T + 14] : [X - 14, T - 16, X + p.w + 22, T + 14]; p.beam.setAttribute('d', `M${X} ${Y}V${T + 5}`); p.dot.forEach((d) => { d.style.translate = `${X}px ${T}px`; });
     p.rings.forEach((r, i) => { const t = still ? (i + 1) / 3 : ((now - idle) / 2600 + i / 3 + p.k * .13) % 1, s = 1 - (1 - t) ** 2.4; r.setAttribute('cx', X); r.setAttribute('cy', Y); r.setAttribute('rx', rx * s); r.setAttribute('ry', rx * s * tilt); r.style.opacity = (1 - t) * .9; });
   }
 }
@@ -433,6 +453,7 @@ addEventListener('pointermove', pick); addEventListener('pointerdown', pick);
 let pointed = false, over = false; addEventListener('pointermove', () => { pointed = true; }, { once: true }); addEventListener('pointerdown', () => { pointed = true; }, { once: true });
 function track() {
   const spire = pointed && !over && !grab && nearTower((mx + 1) / 2 * W, (1 - my) / 2 * H); root.classList.toggle('spire', spire);
+  if (yard.on) { hit = null; box.classList.remove('on'); root.classList.toggle('point', yard.point(pointed && !over && !grab && !busy() ? mx : 9, my)); return; }
   hit = null; if (party.group.visible || !pointed || over || dragged && grab || dive > 0 || key > 2.2 && key < 26.5 || Math.abs(vel) > .02) { box.classList.remove('on'); root.classList.remove('point'); $('#pings').classList.toggle('dim', party.group.visible); return; }
   ray.setFromCamera({ x: mx, y: my }, cam); let best = 1e9; const at = V3();
   for (const o of names) if (ray.ray.intersectBox(o.b, at)) { const d = at.distanceTo(ray.ray.origin); if (d < best) { best = d; hit = o; } }
@@ -490,7 +511,7 @@ function step(now) {
   const before = prog; prog = travel(dt); const was = dive; dive = still ? +deep : clamp(dive + (deep ? dt / 3 : -dt / 1.9)); const dove = dive !== was;
   vel = lerp(vel, dt ? (prog - before) / dt : 0, .3); if (Math.abs(vel) < .0005) vel = 0;
   const ax = still || paused ? sx : mx, ay = still || paused ? sy : my, k = 1 - Math.exp(-dt * 3); const px = sx, py = sy; sx = lerp(sx, ax, k); sy = lerp(sy, ay, k); if (Math.abs(sx - ax) < .002) sx = ax; if (Math.abs(sy - ay) < .002) sy = ay;
-  tour(dt); const hung = swing.x + swing.y * 7; spring(dt); const moved = hung !== swing.x + swing.y * 7 || prog !== before || px !== sx || py !== sy || dirty || dove; if (moved) { looks = 0; dirty = false; }
+  tour(dt); const yardMoved = yard.step(dt); const hung = swing.x + swing.y * 7; spring(dt); const moved = hung !== swing.x + swing.y * 7 || prog !== before || px !== sx || py !== sy || dirty || dove || yardMoved; if (moved) { looks = 0; dirty = false; }
   const s = at(), stop = STOPS.findIndex((x, i) => i && s > x - .03 && s < x + .036); root.classList.toggle('fly', s > .016 && s < .984); hint.style.setProperty('--pull', Math.abs(pull) / NEED);
   const next = flight ? -1 : ((station % 4) + 4) % 4; if (hint.dataset.next != next) hint.dataset.next = next; ['b', 'v', 's'].forEach((c, i) => root.classList.toggle(`at-${c}`, stop === i + 1));
   if (!Q.has('manual')) {
@@ -501,7 +522,7 @@ function step(now) {
   const fresh = looks < most(); if (fresh) look();
   fx(dt); const boot = show(now, fresh); track(); pings(now); return boot;
 }
-window.sensor = { SFACE, get orbit() { return orbit; }, celebrate, party, get clock() { return clock; }, swing, tick(dt) { return prog = travel(dt); }, set dive(v) { deep = !!v; dive = v; dirty = true; }, get dive() { return dive; }, path: (k) => eyeP.getPoint(k / HOME).toArray(), RING, RR, common, cam, set clock(v) { clock = v; }, go(p) { force = prog = p; dirty = true; }, get station() { return station; }, get pull() { return pull; }, get flying() { return !!flight; }, step, looks: () => looks, get prog() { return prog; } };
+window.sensor = { SFACE, yard, get orbit() { return orbit; }, celebrate, party, get clock() { return clock; }, swing, tick(dt) { return prog = travel(dt); }, set dive(v) { deep = !!v; dive = v; dirty = true; }, get dive() { return dive; }, path: (k) => eyeP.getPoint(k / HOME).toArray(), RING, RR, common, cam, set clock(v) { clock = v; }, go(p) { force = prog = p; dirty = true; }, get station() { return station; }, get pull() { return pull; }, get flying() { return !!flight; }, step, looks: () => looks, get prog() { return prog; } };
 // Everything is drawn once, small and unseen, before the first frame: shaders compile and the city goes to the GPU here, not halfway through a flight
 const warm = async () => {
   const v = $('#v'), all = [], next = () => new Promise((ok) => { requestAnimationFrame(ok); setTimeout(ok, 200); }); v.style.opacity = 0; res = .15; size();
@@ -511,8 +532,8 @@ const warm = async () => {
     fx(0); const seen = [oil, wave].map((o) => o.visible); if (p === STOPS[3]) { oil.visible = wave.visible = true; R.setRenderTarget(rtF); R.render(live3d, cam); [oil.visible, wave.visible] = seen; }
     if (!p && !d) { party.step(0, true, true); R.setRenderTarget(rtC); R.render(party.group, cam); party.step(0, true); } looks = 14; show(performance.now(), true);
   }
-  for (const o of all) o.frustumCulled = true;
-  prog = stopAt(START); dive = vel = 0; res = live; size(); looks = 0; dirty = true; last = performance.now(); t0 = START ? -1e9 : last; await next(); v.style.opacity = '';
+  paintYard(); for (const o of all) o.frustumCulled = true; if (YARDED) yard.enter(true); else rtY.setSize(4, 4);
+  prog = stopAt(START); dive = vel = 0; res = live; size(); looks = 0; dirty = true; last = performance.now(); t0 = START || YARDED ? -1e9 : last; await next(); v.style.opacity = '';
 };
 // Never let more than two frames wait for the graphics card: a queue there is what makes a page stop answering
 const gl = R.getContext(), queue = [], behind = () => { while (queue.length && gl.getSyncParameter(queue[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(queue.shift()); return queue.length > 1; };

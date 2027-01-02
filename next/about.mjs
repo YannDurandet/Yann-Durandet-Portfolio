@@ -23,7 +23,7 @@ const deep=`<dialog id="about-drndt" class="deep" aria-label="About Yann Durande
 <p class="lead">I design products, build the front end, and work with AI.</p>
 <p>I am a product designer and front-end engineer based in Auckland. I take work from UX research and design systems through to production code. For two years at SGS I was the sole designer behind Sofia, an enterprise platform with 97,000 daily users, 17+ languages and 40+ countries. I also designed, built and maintain DORD, a live 2027 motorsport calendar covering 26 championships.</p>
 <p>Available now for contract, fixed-term and remote work.</p>
-<p><a href="/ux-design">Product and UX design</a>, <a href="/engineering">engineering and AI</a>, <a href="/web-design">web design</a>, <a href="/brand-identity">brand identity</a>.</p>
+<p><a href="/projects">Projects</a>, <a href="/ux-design">Product and UX design</a>, <a href="/engineering">engineering and AI</a>, <a href="/web-design">web design</a>, <a href="/brand-identity">brand identity</a>.</p>
 <p><a href="${CV}">Download CV</a> · <a href="https://yanndurandet.me/blog/">Read my blog</a></p>
 </div><div>
 ${[['Design','Figma, Affinity, UX research and audits, information architecture, UI, design systems, brand identity, design QA.'],['Engineering','Astro, React, HTML, CSS, JavaScript, Python, Git, Cloudflare, technical SEO, service workers, responsive web development.'],['Applied AI','LLMs including Claude, Grok, Mistral and Hermes. Agentic workflows and MCP server integration. AI-assisted development.']].map(([k,v])=>`${h(3,k,19)}<p>${v}</p>`).join('\n')}
@@ -31,8 +31,13 @@ ${[['Design','Figma, Affinity, UX research and audits, information architecture,
 <p class="lead">Available now. Write to me and tell me about the role or the project.</p>
 ${ways}
 </div></div><button class="chip shut"><span class="t" data-size="15">Close</span></button>${contact('fan-drndt')}</dialog>`;
+// One sheet for every project in the harbour, filled in by yard.js. Without scripts /projects has the same words and pictures
+const project=`<dialog id="about-yard" class="sheet" aria-label="Project"><div class="read" tabindex="-1" autofocus>
+<div class="bar"><button class="chip shut"><span class="t" data-size="15">Close</span></button></div>
+<h2 class="t" data-size="30"></h2><p class="lead"></p><p class="tags"></p><p class="go"><a class="t" data-size="19" href="/projects"></a></p><div class="shots"></div>
+</div></dialog>`;
 let t=readFileSync(PAGE,'utf8').replace(/\n<!--about-->[\s\S]*<!--\/about-->/,'');
-t=t.replace('<script type="module"',`\n<!--about-->${['dord','vantage','sofia'].map(k=>sheet(k,CASES[k])).join('\n')}\n${deep}<!--/about-->\n<script type="module"`.slice(1)).replace('</p>\n<!--about','</p>\n<!--about');
+t=t.replace('<script type="module"',`\n<!--about-->${['dord','vantage','sofia'].map(k=>sheet(k,CASES[k])).join('\n')}\n${project}\n${deep}<!--/about-->\n<script type="module"`.slice(1)).replace('</p>\n<!--about','</p>\n<!--about');
 if(!t.includes('data-about="drndt"'))t=t.replace('Product design, engineering and AI</p></section>','Product design, engineering and AI</p><p><button class="chip" data-about="drndt"><span class="t" data-size="15">About</span></button></p></section>');
 // The project Abouts are links to the project's own page, which search engines and new tabs follow. A plain click opens the sheet instead
 t=t.replace(/<button class="chip" data-about="(dord|vantage|sofia)">(.*?)<\/button>/g,'<a class="chip" href="/$1" data-about="$1" draggable="false">$2</a>');

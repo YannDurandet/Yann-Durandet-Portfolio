@@ -1,8 +1,9 @@
-// The pages search engines and shared links land on: /dord, /vantage, /sofia, /brand-identity, /web-design, /ux-design, /engineering.
-// Plain HTML with no script. Case study words come from content.mjs, service words are below. Run by build.mjs
+// The pages search engines and shared links land on: /dord, /vantage, /sofia, /projects, /brand-identity, /web-design, /ux-design, /engineering.
+// Plain HTML. Case study words come from content.mjs, gallery cards from gallery.mjs, service words are below. Run by build.mjs
 import { transformSync } from 'esbuild';
 import { readFileSync } from 'node:fs';
 import { CASES } from './content.mjs';
+import { BADGE, EXCLUDE, GALLERY, PROJECTS } from './gallery.mjs';
 import { S, CV, MAIL } from './about.mjs';
 
 export const SITE = 'https://durandet.studio';
@@ -121,7 +122,11 @@ const SERVICES = {
   },
 };
 
-const css = (V) => transformSync(`@font-face{font-family:Mono;src:url(/launch/${V}mono-400.woff2) format('woff2');font-weight:400;font-display:swap}@font-face{font-family:Mono;src:url(/launch/${V}mono-500.woff2) format('woff2');font-weight:500;font-display:swap}@font-face{font-family:Mono;src:url(/launch/${V}mono-600.woff2) format('woff2');font-weight:600;font-display:swap}` + readFileSync(new URL('page.css', import.meta.url), 'utf8'), { loader: 'css', minify: true }).code.trim();
+const face = (V) => `@font-face{font-family:Mono;src:url(/launch/${V}mono-400.woff2) format('woff2');font-weight:400;font-display:swap}@font-face{font-family:Mono;src:url(/launch/${V}mono-500.woff2) format('woff2');font-weight:500;font-display:swap}@font-face{font-family:Mono;src:url(/launch/${V}mono-600.woff2) format('woff2');font-weight:600;font-display:swap}`;
+const css = (V) => transformSync(face(V) + readFileSync(new URL('page.css', import.meta.url), 'utf8'), { loader: 'css', minify: true }).code.trim();
+const galleryCss = (V) => transformSync(face(V) + readFileSync(new URL('gallery.css', import.meta.url), 'utf8'), { loader: 'css', minify: true }).code.trim();
+const SIZE = { 'sofia-before': [848, 1120], 'sofia-after': [848, 1120], 'sofia-icons': [1600, 900], 'sofia-phone': [1600, 900], 'sonar-full': [1600, 900], 'f1-australia': [1190, 1684], 'f1-china': [1400, 1981], 'f1-miami': [1400, 1981], 'f1-leclerc': [1400, 1981], 'f1-verstappen': [1400, 1981], 'zigzaggo-banner': [1400, 632] };
+const sizeOf = (id, size) => size || SIZE[id] || [1600, 1000];
 const list = (rows) => `<dl>${rows.map(([k, v]) => `<dt>${e(k)}</dt><dd>${e(v)}</dd>`).join('')}</dl>`;
 const img = ([name, small, w, h, alt], sizes) => `<img src="/work/${name}.jpg" srcset="/work/${name}-${small}.avif ${small}w, /work/${name}-${w}.avif ${w}w" sizes="${sizes}" width="${w}" height="${h}" alt="${e(alt)}" loading="lazy" decoding="async">`
   .replace(/<img src="([^"]+)" srcset="([^"]+)" sizes="([^"]+)"/, '<picture><source type="image/avif" srcset="$2" sizes="$3"><img src="$1"') + '</picture>';
@@ -163,7 +168,7 @@ ${body}
 <p><a class="chip" href="${MAIL}">Work with me</a></p>
 <ul class="row">${S.slice(0, -1).map(([k, u]) => `<li><a href="${u}">${k}</a></li>`).join('')}<li><a href="${CV}">Download CV</a></li><li><a href="https://yanndurandet.me/blog/">Blog</a></li></ul>
 <h2>Work</h2>
-<ul class="row">${links(Object.keys(WORK).filter((k) => k !== id), WORK, 'name')}</ul>
+<ul class="row"><li><a href="/projects">Projects</a></li>${links(Object.keys(WORK).filter((k) => k !== id), WORK, 'name')}</ul>
 <h2>Services</h2>
 <ul class="row">${links(Object.keys(SERVICES).filter((k) => k !== id), SERVICES, 'name')}</ul>
 <p>Yann Durandet, Auckland, New Zealand. Available now for contract, fixed-term and remote work.</p>
@@ -187,7 +192,83 @@ const service = (id, s) => {
     `<h2>Proof.</h2>${s.work.map((k) => `<p><a href="/${k}">${e(WORK[k].name)}</a><br>${e(CASES[k].hook)}</p>`).join('')}`].join('\n');
   return { path: `/${id}`, images: [`${id}-auckland`], ...s, render: page(id, s, body, (url) => ({ '@type': 'Service', '@id': `${url}#service`, name: s.h1, serviceType: s.name, description: s.desc, url, provider: { '@id': `${SITE}/#studio` }, areaServed: STUDIO.areaServed })) };
 };
-export const PAGES = [...Object.entries(WORK).map(([k, w]) => work(k, w)), ...Object.entries(SERVICES).map(([k, s]) => service(k, s))];
+const shot = (id, alt, size) => { const [w, h] = sizeOf(id, size); return `<span hidden data-shot="/work/gallery/${id}-1600.webp" data-alt="${e(alt)}" data-w="${w}" data-h="${h}"></span>`; };
+const shown = PROJECTS.filter((p) => !EXCLUDE.includes(p.id) && !EXCLUDE.includes(p.image));
+const picture = (id, alt, size, sizes) => { const [w, h] = sizeOf(id, size); return `<a class="pic" href="/work/gallery/${id}.jpg"><picture><source type="image/webp" srcset="/work/gallery/${id}-800.webp 800w, /work/gallery/${id}-1600.webp ${w}w" sizes="${sizes}"><img src="/work/gallery/${id}.jpg" width="${w}" height="${h}" alt="${e(alt)}" loading="lazy" decoding="async"></picture></a>`; };
+const card = (p) => {
+  const extras = p.more || [];
+  const sizes = p.wide ? '(max-width:900px) 100vw, 66vw' : '(max-width:620px) 100vw, (max-width:900px) 50vw, 33vw';
+  const pics = [picture(p.image, p.alt, p.size, sizes), shot(p.image, p.alt, p.size), ...extras.map((m) => shot(m.id, m.alt, m.size))].join('');
+  const year = p.year ? `<span>${e(p.year)}</span>` : '';
+  const href = p.href ? `<p class="more"><a href="${p.href}">${p.href.startsWith('http') ? 'Open the project' : 'Read the case study'}</a></p>` : '';
+  const badge = BADGE[p.kind] ? `<p class="badge">${e(BADGE[p.kind])}</p>` : '';
+  return `<article class="card${p.wide ? ' wide' : ''}" data-title="${e(p.title)}">${pics}${badge}<h2>${e(p.title)}</h2><p class="meta">${year}<span class="tags">${p.tags.map((t) => `<span>${e(t)}</span>`).join('')}</span></p><p>${e(p.desc)}</p>${href}</article>`;
+};
+const posterCards = (p) => {
+  const items = [{ id: p.image, alt: p.alt, size: p.size }, ...(p.more || [])];
+  const names = { 'f1-australia': 'Australian Grand Prix', 'f1-china': 'Chinese Grand Prix', 'f1-miami': 'Miami Grand Prix', 'f1-leclerc': 'Charles Leclerc', 'f1-verstappen': 'Max Verstappen' };
+  return items.map((item, i) => {
+    const ordered = [...items.slice(i), ...items.slice(0, i)];
+    const pics = [picture(item.id, item.alt, item.size, '(max-width:620px) 100vw, (max-width:900px) 50vw, 20vw'), ...ordered.map((m) => shot(m.id, m.alt, m.size))].join('');
+    return `<article class="card portrait" data-title="${e(p.title)}">${pics}<p class="badge">${e(BADGE[p.kind])}</p><h2>${e(names[item.id] || p.title)}</h2><p class="meta"><span class="tags">${p.tags.map((t) => `<span>${e(t)}</span>`).join('')}</span></p><p>${e(i === 0 ? p.desc : item.alt)}</p></article>`;
+  }).join('\n');
+};
+const galleryPage = () => {
+  const images = shown.flatMap((p) => [`gallery/${p.image}`, ...(p.more || []).map((m) => `gallery/${m.id}`)]);
+  const url = `${SITE}${GALLERY.path}`;
+  const meta = { path: GALLERY.path, title: GALLERY.title, desc: GALLERY.desc, share: '/launch/og/projects.jpg', shareAlt: 'Australian Grand Prix poster from the project gallery', graph: [WEBSITE, STUDIO, PERSON, { '@type': 'CollectionPage', '@id': `${url}#page`, url, name: GALLERY.h1, description: GALLERY.desc, inLanguage: 'en-NZ', isPartOf: { '@id': `${SITE}/#site` }, about: { '@id': `${SITE}/#yann` } }] };
+  return {
+    path: GALLERY.path, images, name: GALLERY.h1, desc: GALLERY.desc,
+    render: (V) => `<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+${head(meta)}
+<link rel="preload" href="/launch/${V}mono-400.woff2" as="font" type="font/woff2" crossorigin>
+<style>${galleryCss(V)}</style>
+</head>
+<body><!--email_off-->
+<div class="wrap">
+<nav aria-label="Breadcrumb"><ol><li><a class="chip" href="/">DRNDT Studio</a></li><li aria-current="page">Projects</li></ol></nav>
+<main>
+<h1>${e(GALLERY.h1)}</h1>
+<p class="lead">${e(GALLERY.lead)}</p>
+<p class="note">${e(GALLERY.note)}</p>
+<p><a href="/#projects">See them in the harbour</a></p>
+<h2>Formula One posters</h2>
+<div class="grid posters">
+${shown.filter((p) => p.featured).map(posterCards).join('\n')}
+</div>
+<h2>More projects</h2>
+<div class="grid">
+${shown.filter((p) => !p.featured).map((p) => card(p)).join('\n')}
+</div>
+</main>
+<dialog class="light" id="light" aria-label="Project picture">
+<figure><figcaption></figcaption></figure>
+<p class="bar"><button class="chip" type="button" data-prev>Previous</button><button class="chip" type="button" data-next>Next</button><button class="chip" type="button" data-close>Close</button></p>
+<p hidden data-title></p>
+</dialog>
+<footer>
+<p class="end">Available now for contract, fixed-term and remote work.</p>
+<p><a class="chip" href="${MAIL}">Work with me</a></p>
+<ul class="row">${S.slice(0, -1).map(([k, u]) => `<li><a href="${u}">${k}</a></li>`).join('')}<li><a href="${CV}">Download CV</a></li><li><a href="https://yanndurandet.me/blog/">Blog</a></li></ul>
+<h2>Work</h2>
+<ul class="row">${links(Object.keys(WORK), WORK, 'name')}</ul>
+<h2>Services</h2>
+<ul class="row">${links(Object.keys(SERVICES), SERVICES, 'name')}</ul>
+<p>Yann Durandet, Auckland, New Zealand. Available now for contract, fixed-term and remote work.</p>
+</footer>
+</div>
+<script src="/launch/${V}gallery.js" defer></script>
+<!--/email_off--></body>
+</html>
+`,
+  };
+};
+export const PAGES = [galleryPage(), ...Object.entries(WORK).map(([k, w]) => work(k, w)), ...Object.entries(SERVICES).map(([k, s]) => service(k, s))];
 
 export const sitemap = (changed) => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
@@ -200,6 +281,7 @@ export const llms = () => `# Yann Durandet
 
 ## Work
 
+- [Projects](${SITE}/projects): ${GALLERY.desc}
 ${Object.entries(WORK).map(([k, w]) => `- [${w.name}](${SITE}/${k}): ${w.desc}`).join('\n')}
 
 ## Services
