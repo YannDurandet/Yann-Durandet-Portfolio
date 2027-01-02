@@ -209,9 +209,6 @@ const pose = () => {
 const most = () => (live < 1 ? 72 : 256);                            // a weaker GPU settles sooner, so the cars stay smooth
 let res = 1, live = 1, slow = 0, late = false;                                     // live = what this GPU can fly at
 // measured on the canvas itself: inside other apps (X on Android) innerHeight can be off by the height of their bars
-// the projects in the harbour are in colour: a picture of their own, only as big as the screen once somebody goes there
-const rtY = new THREE.WebGLRenderTarget(4, 4, { samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
-out.uniforms.yard.value = rtY.texture; out.uniforms.yardDep.value = rtY.depthTexture;
 const size = () => { W = R.domElement.clientWidth || innerWidth; H = R.domElement.clientHeight || innerHeight; const d = Math.min(devicePixelRatio, 2, Math.sqrt(4.6e6 / (W * H))) * res; R.setPixelRatio(d); R.setSize(W, H, false); const w = R.domElement.width, h = R.domElement.height; [rtA, rtF, rtC, ...sum].forEach((t) => t.setSize(w, h)); rtR.setSize(w >> 1, h >> 1); glow.forEach((t) => t.setSize(w >> 2, h >> 2)); cam.aspect = W / H; out.uniforms.res.value.set(w, h); water.material.uniforms.res.value.set(w, h); dirty = true; };
 addEventListener('resize', size); size(); new ResizeObserver(() => { if (R.domElement.clientWidth !== W || R.domElement.clientHeight !== H) size(); }).observe(R.domElement);
 /* ---- checkpoints: each stop pulls you in. A nudge only leans the camera and it springs back; a real push breaks free and flies the whole leg ---- */
@@ -397,7 +394,13 @@ function look() { if (looks === 1) gather(true); north.visible = (key > 17 && ke
   R.setRenderTarget(rtA); R.setClearColor(0, 1); R.clear(); R.render(scene, cam); cam.clearViewOffset();
   if (looks) gather(false); looks++;
 }
-const paintYard = () => { if (rtY.width !== rtA.width || rtY.height !== rtA.height) rtY.setSize(rtA.width, rtA.height); R.setRenderTarget(rtY); R.setClearColor(0, 0); R.clear(); yard.draw(); R.setClearColor(0, 1); };
+// The projects in the harbour are in colour: a picture of their own, kept only while somebody is there.
+// Every size gets a new one. Resizing it between visits left its depth at the old size, and then nothing at all is drawn
+let rtY = null;
+const dropYard = () => { if (!rtY) return; rtY.depthTexture.dispose(); rtY.dispose(); rtY = out.uniforms.yard.value = out.uniforms.yardDep.value = null; };
+const paintYard = () => { if (rtY && (rtY.width !== rtA.width || rtY.height !== rtA.height)) dropYard();
+  if (!rtY) { rtY = new THREE.WebGLRenderTarget(rtA.width, rtA.height, { samples: 4, depthTexture: new THREE.DepthTexture(rtA.width, rtA.height, THREE.UnsignedIntType) }); out.uniforms.yard.value = rtY.texture; out.uniforms.yardDep.value = rtY.depthTexture; }
+  R.setRenderTarget(rtY); R.setClearColor(0, 0); R.clear(); yard.draw(); R.setClearColor(0, 1); };
 function show(now, fresh) {
   const boot = still ? 1 : clamp((now - t0 - 150) / 1500), p = V3().copy(cam.position).add(cam.getWorldDirection(V3()).multiplyScalar(100)).project(cam);
   // the front plane of the Sofia mark as the camera sees it, so its gradient sticks to the metal
@@ -415,7 +418,7 @@ function show(now, fresh) {
       smear(glow[4], glow[2], .28, 0, 1); smear(glow[2], glow[3], 0, .28, 1); smear(glow[3], glow[2], 1.9, 0, 1); smear(glow[2], glow[3], 0, 1.9, 1); }
   }
   o.g.value = glow[0].texture; o.g2.value = glow[1].texture; o.g3.value = glow[3].texture;
-  if (yard.mix > 0) paintYard(); o.yardOn.value = yard.mix; o.gain.value = lerp(o.gain.value, 1.25, ease(yard.mix));
+  if (yard.mix > 0) paintYard(); else dropYard(); o.yardOn.value = yard.mix; o.gain.value = lerp(o.gain.value, 1.25, ease(yard.mix));
   draw(out, null); return boot;
 }
 
@@ -532,7 +535,7 @@ const warm = async () => {
     fx(0); const seen = [oil, wave].map((o) => o.visible); if (p === STOPS[3]) { oil.visible = wave.visible = true; R.setRenderTarget(rtF); R.render(live3d, cam); [oil.visible, wave.visible] = seen; }
     if (!p && !d) { party.step(0, true, true); R.setRenderTarget(rtC); R.render(party.group, cam); party.step(0, true); } looks = 14; show(performance.now(), true);
   }
-  paintYard(); for (const o of all) o.frustumCulled = true; if (YARDED) yard.enter(true); else rtY.setSize(4, 4);
+  paintYard(); for (const o of all) o.frustumCulled = true; dropYard(); if (YARDED) yard.enter(true);
   prog = stopAt(START); dive = vel = 0; res = live; size(); looks = 0; dirty = true; last = performance.now(); t0 = START || YARDED ? -1e9 : last; await next(); v.style.opacity = '';
 };
 // Never let more than two frames wait for the graphics card: a queue there is what makes a page stop answering
