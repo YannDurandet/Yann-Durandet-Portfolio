@@ -15,6 +15,29 @@ export const EXCLUDE = ['l-agence', 'infographie-nws'];
 
 export const PROJECTS = [
   {
+    id: 'f1-posters', title: 'Formula One Grand Prix Posters', year: null, featured: true, portrait: true,
+    desc: 'Three Grand Prix posters for Australia, China and Miami, combining bold typography with photography, circuit outlines or graphic patterns.',
+    tags: ['Graphic design', 'Posters', 'Branding'],
+    image: 'f1-australia', alt: 'Australian Grand Prix poster with a Formula One car on the Melbourne circuit and Race Week in neon type',
+    size: [1190, 1684],
+    more: [
+      { id: 'f1-china', alt: 'Chinese Grand Prix poster in red and gold, with a circuit outline and Shanghai race details', size: [1400, 1981] },
+      { id: 'f1-miami', alt: 'Miami Race Week poster with coloured vinyl records linked by a circuit line', size: [1400, 1981] },
+    ],
+    source: 'Figma export, Formula One file',
+  },
+  {
+    id: 'f1-driver-posters', title: 'Formula One Driver Posters', year: null, featured: true, portrait: true,
+    desc: 'Two Formula One driver posters featuring Charles Leclerc in red and green and Max Verstappen in a black, white and orange typographic composition.',
+    tags: ['Graphic design', 'Posters', 'Typography'],
+    image: 'f1-leclerc', alt: 'Charles Leclerc poster with Il Predestinato and Vince in large type',
+    size: [1400, 1981],
+    more: [
+      { id: 'f1-verstappen', alt: 'Max Verstappen poster repeating his name under M4X and four championship years', size: [1400, 1981] },
+    ],
+    source: 'Figma export, Formula One file',
+  },
+  {
     id: 'sofia', title: 'Sofia by SGS', year: '2023 to 2025',
     desc: 'UX and UI redesign of the SGS oil condition monitoring platform. The picture is the login screen from the old case study.',
     tags: ['UX/UI', 'Product design'], href: '/sofia',
@@ -90,11 +113,13 @@ export const PROJECTS = [
     source: 'archive/portfolio assets/work/singe-racing-1920px.webp',
   },
   {
-    id: 'zigzaggo', title: 'Zigzaggo', year: null,
-    desc: 'Brand identity and mockup. A black-and-white striped mark on a street billboard, with the line “L’app de l’architecture en 1 image”.',
-    tags: ['Branding'],
-    image: 'zigzaggo', alt: 'ZigZagGo billboard on a glass building, with festival dates 28 September to 13 October',
-    source: 'archive/portfolio assets/work/zigzaggo-1920px.webp',
+    id: 'zigzaggo', title: 'ZigZagGO', year: '2025', wide: true,
+    desc: 'Black-and-white promotional banner for ZigZagGO, an architecture app, with a geometric pattern and festival details.',
+    tags: ['Branding', 'Graphic design'],
+    image: 'zigzaggo-banner', alt: 'ZigZagGO banner with a black diagonal stripe pattern and festival dates 28 September to 13 October',
+    size: [1400, 632],
+    more: [{ id: 'zigzaggo', alt: 'ZigZagGo billboard on a glass building, with festival dates 28 September to 13 October', size: [1600, 1000] }],
+    source: 'Figma export, 2025 Archive; billboard mockup from archive/portfolio assets/work/zigzaggo-1920px.webp',
   },
   {
     id: 'petanque', title: 'Boule Pétanque Saint-Pierraise', year: null,
