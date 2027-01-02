@@ -42,7 +42,7 @@ async function visit({ engine, device, name, off, calm, js = true }, path, act) 
   const ours = (url) => url.startsWith(new URL(srv.url).origin) && !url.includes('/cdn-cgi/'), theirs = (text) => /cloudflareinsights|\/cdn-cgi\//.test(text);
   let leaving = false;
   page.on('pageerror', (e) => { if (!(off && e.message.includes('No WebGL 2'))) bad.push('script error: ' + e.message); });   // app.js stops itself with that one
-  page.on('console', (m) => { if (m.type() === 'error' && !theirs(m.text() + m.location().url) && !(name === '404' && /404/.test(m.text()))) bad.push('console: ' + m.text()); });
+  page.on('console', (m) => { if (/GL_INVALID/.test(m.text())) bad.push('graphics: ' + m.text().slice(0, 200)); if (m.type() === 'error' && !theirs(m.text() + m.location().url) && !(name === '404' && /404/.test(m.text()))) bad.push('console: ' + m.text()); });
   page.on('requestfailed', (r) => { const hopped = name === 'links' && r.failure()?.errorText === 'net::ERR_ABORTED';   // that visit moves on to the next page while icons still load
     if (!leaving && !hopped && ours(r.url())) bad.push(`did not load: ${r.url()} (${r.failure()?.errorText})`); });
   page.on('response', (r) => { if (ours(r.url()) && r.status() >= 400 && name !== '404') bad.push(`${r.status()} ${r.url()}`); });
@@ -151,6 +151,20 @@ const harbour = (who) => ({ ...who, name: '3d-projects', calm: true, run() {
   });
 } });
 
+// The way a visitor gets there: from the home page, flying for real. The boards must be there on arrival, also after the window changes size and on a second visit
+const sail = (who) => ({ ...who, name: '3d-flight-projects', run() {
+  return visit(this, '/', async (v) => {
+    const { page, ok, shot, press } = v, colour = async (when) => {
+      await page.waitForFunction(() => window.sensor.yard.mix === 1 && window.sensor.looks() > 2); await page.waitForLoadState('networkidle'); await page.waitForTimeout(1500);
+      const { data } = await sharp(await page.screenshot({ scale: 'css' })).removeAlpha().raw().toBuffer({ resolveWithObject: true }); let n = 0; for (let i = 0; i < data.length; i += 3) if (Math.max(data[i], data[i + 1], data[i + 2]) - Math.min(data[i], data[i + 1], data[i + 2]) > 60) n++;
+      ok(n / (data.length / 3) > .02, `${when}: no boards in the harbour (${(n / (data.length / 3) * 100).toFixed(1)}% colour)`); };
+    await arrive(v, 'drndt'); await press('#a [data-yard]'); await colour('first visit'); await shot('3d-flight-projects');
+    const { width, height } = page.viewportSize(); await page.setViewportSize({ width: width - 40, height: height - 40 }); await page.waitForTimeout(500); await colour('after a resize');
+    await press('#p [data-yard-back]'); await page.waitForFunction(() => window.sensor.yard.mix === 0); await page.setViewportSize({ width, height }); await page.waitForTimeout(500); await calmed(page);
+    await press('#a [data-yard]'); await colour('second visit');
+  });
+} });
+
 /* ---- the home page without 3D ---- */
 const stills = (who) => ({ ...who, name: 'stills', off: true, run() {
   return visit(this, '/', async (v) => {
@@ -189,7 +203,7 @@ const missing = { engine: 'chromium', device: 'phone', name: '404', run() { retu
 
 /* ---- run ---- */
 const jobs = [];
-for (const engine of Object.keys(ENGINES)) for (const device of ['phone', 'desktop']) { const who = { engine, device }; jobs.push(...(quick ? [boot(who), ...STOPS.map((s) => still(who, s))] : STOPS.map((s) => city(who, s))), harbour(who), stills(who)); if (!quick) jobs.push(noScript(who), ...PAGES.map((p) => plain(who, p))); }
+for (const engine of Object.keys(ENGINES)) for (const device of ['phone', 'desktop']) { const who = { engine, device }; jobs.push(...(quick ? [boot(who), ...STOPS.map((s) => still(who, s))] : STOPS.map((s) => city(who, s))), harbour(who), ...(quick ? [] : [sail(who)]), stills(who)); if (!quick) jobs.push(noScript(who), ...PAGES.map((p) => plain(who, p))); }
 if (!quick) jobs.push(links, missing);
 const title = (j) => `${j.engine} ${j.device} ${j.name}`, todo = jobs.filter((j) => !only || title(j).includes(only)); if (!todo.length) { console.error(`No job matches --only=${only}. There are:\n${jobs.map(title).join('\n')}`); process.exit(2); }
 if (!only) rmSync(SHOTS, { recursive: true, force: true }); mkdirSync(SHOTS, { recursive: true });

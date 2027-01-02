@@ -28,8 +28,8 @@ Names in `shots/`: `<browser>-<phone|desktop>-<what>.png`, where what is `3d-<st
 
 Run the full `node scripts/check.mjs` before pushing to `main` when you touched the 3D, the scrolling, the About panels, `flat.js`, the build or `_headers`. After the deploy, run `node scripts/check.mjs https://durandet.studio --quick`.
 
-- The full check covers Chromium and WebKit, phone and desktop, 3D on and off, flights between stops, every About opened and closed, the plain pages and dead links.
-- It takes about 6 minutes in the cloud container. Run it in the background, or in parts with `--only=chromium`, `--only=webkit`, `--only=sofia`.
+- The full check covers Chromium and WebKit, phone and desktop, 3D on and off, flights between stops and to the harbour gallery, every About opened and closed, the plain pages and dead links.
+- It takes about 8 minutes in the cloud container. Run it in the background, or in parts with `--only=chromium`, `--only=webkit`, `--only=sofia`.
 - If it can't start a browser it stops with an error. Say which part was not checked; never call that a pass.
 - WebKit here is not Safari on a real Mac or iPhone, and simulated phones are not real phones. Don't claim those were tested.
 - Never weaken a check to make it pass. If the site changed on purpose, change the check in the same commit and say so.
