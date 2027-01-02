@@ -1,5 +1,19 @@
-// Lightbox for /projects. Cards still open the picture if this file does not run.
+// Gallery page: lightbox, and the ZigZagGO deck. Pictures still open if this file does not run.
 (() => {
+  const deck = document.querySelector('[data-deck]');
+  if (deck) {
+    const track = deck.querySelector('.deck-track'), label = deck.querySelector('[data-deck-label]');
+    const slides = [...track.children];
+    const index = () => Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+    const go = (n) => { const i = (n + slides.length) % slides.length; track.scrollTo({ left: i * track.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+    const paint = () => { if (label) label.textContent = `${index() + 1} of ${slides.length}`; };
+    deck.querySelector('[data-prev]')?.addEventListener('click', () => go(index() - 1));
+    deck.querySelector('[data-next]')?.addEventListener('click', () => go(index() + 1));
+    track.addEventListener('scroll', paint, { passive: true });
+    track.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') go(index() - 1); if (e.key === 'ArrowRight') go(index() + 1); });
+    paint();
+  }
+
   const box = document.querySelector('#light');
   if (!box) return;
   const fig = box.querySelector('figure'), cap = box.querySelector('figcaption'), title = box.querySelector('[data-title]');
@@ -18,7 +32,7 @@
     if (!shots.length) return;
     show(0); box.showModal();
   };
-  document.querySelector('.grid').addEventListener('click', (e) => {
+  document.querySelector('.wrap')?.addEventListener('click', (e) => {
     const a = e.target.closest('a.pic'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault(); open(a.closest('.card'));
   });

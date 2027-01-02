@@ -2,6 +2,7 @@ import { TOWER_GLSL } from './tower.js';
 import { fireworks } from './fireworks.js';
 import { CAR_GLSL } from './cars.js';
 import { DIR, GATE, RING, RR, SGATE, SK, SW, TOWER, VDIR, VGATE } from './places.js';
+import { createYard, YARD } from './yard.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -102,8 +103,8 @@ const add = pass({ a: { value: null }, b: { value: null }, first: { value: 1 } }
 // what is bright enough to glow, taken once at a quarter of the size. Blurring the full picture directly cost 40 ms a frame on a MacBook
 const lit = pass({ a: { value: null }, n: { value: 1 }, px: { value: new THREE.Vector2() } }, 'uniform sampler2D a; uniform float n; uniform vec2 px; void main(){ float s = 0.; for (int i = 0; i < 16; i++) s += max(min(texture2D(a, u + (vec2(i % 4, i / 4) - 1.5) * px).r / n, 8.) - 1.05, 0.); gl_FragColor = vec4(s / 16.); }');
 const blur = pass({ a: { value: null }, d: { value: new THREE.Vector2() }, q: { value: 0 } }, 'uniform sampler2D a; uniform vec2 d; uniform float q; void main(){ float s = 0., t = 0.; for (int i = -20; i <= 20; i++){ float w = q > .5 ? exp(-float(i * i) * .0125) : exp(-abs(float(i)) * .16); s += w * texture2D(a, u + d * float(i)).r; t += w; } gl_FragColor = vec4(s / t); }');
-const out = pass({ g3: { value: null }, halo: { value: 0 }, a: { value: null }, g: { value: null }, g2: { value: null }, gain: { value: 1.35 }, n: { value: 1 }, boot: { value: 1 }, roof: { value: 0 }, speed: { value: 0 }, vp: { value: new THREE.Vector2(.5, .5) }, flip: { value: 0 }, pa: { value: 0 }, pb: { value: 0 }, face: { value: new THREE.Matrix3() }, f: { value: rtF.texture }, sky: { value: rtC.texture }, fire: { value: 0 }, res: { value: new THREE.Vector2() }, seed: { value: 1 } },
-  `uniform sampler2D a, g, g2, g3, f, sky; uniform float fire, roof, halo, gain, n, boot, speed, flip, seed; uniform vec2 res, vp; uniform float pa, pb; uniform mat3 face;
+const out = pass({ g3: { value: null }, halo: { value: 0 }, a: { value: null }, g: { value: null }, g2: { value: null }, gain: { value: 1.35 }, n: { value: 1 }, boot: { value: 1 }, roof: { value: 0 }, speed: { value: 0 }, vp: { value: new THREE.Vector2(.5, .5) }, flip: { value: 0 }, pa: { value: 0 }, pb: { value: 0 }, face: { value: new THREE.Matrix3() }, f: { value: rtF.texture }, sky: { value: rtC.texture }, fire: { value: 0 }, res: { value: new THREE.Vector2() }, seed: { value: 1 }, yard: { value: null }, yardDep: { value: null }, cityDep: { value: rtA.depthTexture }, yardOn: { value: 0 } },
+  `uniform sampler2D a, g, g2, g3, f, sky, yard, yardDep, cityDep; uniform float fire, roof, halo, gain, n, boot, speed, flip, seed, yardOn; uniform vec2 res, vp; uniform float pa, pb; uniform mat3 face;
   float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   // the mesh gradient of the Sofia app icon: teal from the top right, pale sage on the left, charcoal underneath
   vec3 mesh(vec2 p){
@@ -137,6 +138,7 @@ const out = pass({ g3: { value: null }, halo: { value: 0 }, a: { value: null }, 
     vec4 tag = texture2D(a, u) / n; vec3 word = vec3(tag.gb, 1. - tag.a) * (1. - car.a) + vec3(0., max(car.g, 0.), car.b); word.x = min(1., word.x + max(-car.g, 0.));
     vec3 col = see(step(0., flip * (asp + 1.1) - s) > .5 ? pb : pa, c, word);
     if (fire > .5) col = 1. - (1. - clamp(col, 0., 1.)) * exp(-1.5 * texture2D(sky, u).rgb);
+    if (yardOn > .5) { vec4 y = texture2D(yard, u); float yd = texture2D(yardDep, u).r, cd = texture2D(cityDep, u).r; if (y.a > .4 && yd < cd) col = y.rgb; }
     col += (j - .5) * .035;
     gl_FragColor = vec4(col, 1.); }`);
 const draw = (m, rt) => { quad.material = m; R.setRenderTarget(rt); R.render(qs, qc); };
@@ -201,16 +203,24 @@ const pose = () => {
     const e = ease(dive), D = 4600, fov = 2 * Math.atan(overWater() * H / 2 / D) * 180 / Math.PI, mpp = overWater();   // a long lens, so the T sits square in its ring
     cam.position.lerpVectors(cam.position, V3(70 + sx * 14, D, -372 - mpp * (H / 2 + deepScroll) + sy * 10), e); cam.quaternion.slerp(new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), Math.PI).multiply(new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), -Math.PI / 2)), e); cam.fov = lerp(cam.fov, fov, e);
   } if (orbit) { near = lerp(near, 60, orbit.w); common.haze.value *= 1 - orbit.w; } cam.near = lerp(near, 900, dive ** 3); fxu.nf.value.x = cam.near; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  yard.pose(cam);
 };
 const most = () => (live < 1 ? 72 : 256);                            // a weaker GPU settles sooner, so the cars stay smooth
 let res = 1, live = 1, slow = 0, late = false;                                     // live = what this GPU can fly at
 // measured on the canvas itself: inside other apps (X on Android) innerHeight can be off by the height of their bars
-const size = () => { W = R.domElement.clientWidth || innerWidth; H = R.domElement.clientHeight || innerHeight; const d = Math.min(devicePixelRatio, 2, Math.sqrt(4.6e6 / (W * H))) * res; R.setPixelRatio(d); R.setSize(W, H, false); const w = R.domElement.width, h = R.domElement.height; [rtA, rtF, rtC, ...sum].forEach((t) => t.setSize(w, h)); rtR.setSize(w >> 1, h >> 1); glow.forEach((t) => t.setSize(w >> 2, h >> 2)); cam.aspect = W / H; out.uniforms.res.value.set(w, h); water.material.uniforms.res.value.set(w, h); dirty = true; };
+const rtY = new THREE.WebGLRenderTarget(4, 4, { ...HF, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
+out.uniforms.yard.value = rtY.texture; out.uniforms.yardDep.value = rtY.depthTexture;
+const size = () => { W = R.domElement.clientWidth || innerWidth; H = R.domElement.clientHeight || innerHeight; const d = Math.min(devicePixelRatio, 2, Math.sqrt(4.6e6 / (W * H))) * res; R.setPixelRatio(d); R.setSize(W, H, false); const w = R.domElement.width, h = R.domElement.height; [rtA, rtF, rtC, rtY, ...sum].forEach((t) => t.setSize(w, h)); rtR.setSize(w >> 1, h >> 1); glow.forEach((t) => t.setSize(w >> 2, h >> 2)); cam.aspect = W / H; out.uniforms.res.value.set(w, h); water.material.uniforms.res.value.set(w, h); dirty = true; };
 addEventListener('resize', size); size(); new ResizeObserver(() => { if (R.domElement.clientWidth !== W || R.domElement.clientHeight !== H) size(); }).observe(R.domElement);
 /* ---- checkpoints: each stop pulls you in. A nudge only leans the camera and it springs back; a real push breaks free and flies the whole leg ---- */
 const NEED = 340, LEAN = .012, stopAt = (n) => Math.floor(n / 4) + STOPS[((n % 4) + 4) % 4];
 // The project pages link back to their stop: /#dord, /#vantage, /#sofia
 const START = Math.max(0, ['', '#dord', '#vantage', '#sofia'].indexOf(location.hash));
+const yard = createYard({ THREE, renderer: R, cam, still, root: document.documentElement });
+if (location.hash === '#projects') yard.enter(-1);
+document.querySelector('[data-yard]')?.addEventListener('click', (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); yard.enter(-1); });
+document.querySelector('[data-yard-open]')?.addEventListener('click', () => yard.openFocus());
+document.querySelector('[data-yard-back]')?.addEventListener('click', () => yard.leave());
 let station = START, flight = null, pull = 0, lean = 0, held = false, force = null, quiet = 0, calm = true, trail = 0, settle = 0;
 const glide = (x, tour) => { const a = x ** (tour ? 1.45 : 1.9), b = (1 - x) ** (tour ? 1.6 : 2.5);   // the harbour tour doesn't rush its middle, where Devonport is
   return a / (a + b); };
@@ -232,6 +242,7 @@ function fly(n) {
 function shove(d) { if (flight) return; pull = clamp(pull + d, top() ? 0 : -NEED, NEED); if (Math.abs(pull) >= NEED) fly(station + Math.sign(pull)); }
 const busy = () => !!document.querySelector('dialog[open]');
 addEventListener('wheel', (e) => {
+  if (yard.on && !busy() && !e.ctrlKey) { e.preventDefault(); const now = performance.now(); if (Math.abs(e.deltaY) > 8 && now - quiet > 280) { quiet = now; yard.next(e.deltaY > 0 ? 1 : -1); } return; }
   if (busy() || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault();
   const d = e.deltaY * [1, 40, innerHeight][e.deltaMode], now = performance.now(), size = Math.abs(d);
   // A trackpad keeps coasting after the fingers lift. That tail must not count as a new push: wait for a pause, or for the scroll to pick up again.
@@ -254,10 +265,12 @@ function spring(dt) {
 }
 let ty = null; const loose = (e) => !busy() && e.touches.length === 1;
 addEventListener('touchstart', (e) => { ty = loose(e) ? e.touches[0].clientY : null; held = ty !== null; }, { passive: true });
-addEventListener('touchmove', (e) => { if (ty === null || !loose(e)) return; e.preventDefault(); const y = e.touches[0].clientY; shove((ty - y) * 3); ty = flight ? null : y; }, { passive: false });
+addEventListener('touchmove', (e) => { if (ty === null || !loose(e)) return; e.preventDefault(); const y = e.touches[0].clientY; if (yard.on) { if (Math.abs(ty - y) > 28) { yard.next(ty > y ? 1 : -1); ty = null; } return; } shove((ty - y) * 3); ty = flight ? null : y; }, { passive: false });
 for (const n of ['touchend', 'touchcancel']) addEventListener(n, () => { held = false; ty = null; });
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') homeward(); if (busy() || e.metaKey || e.ctrlKey || e.altKey || e.key === ' ' && e.target.closest?.('a,button')) return; const base = Math.floor(station / 4) * 4;
+  if (e.key === 'Escape') { homeward(); if (yard.on && !busy()) yard.leave(); } if (busy() || e.metaKey || e.ctrlKey || e.altKey || e.key === ' ' && e.target.closest?.('a,button')) return;
+  if (yard.on) { if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); yard.next(1); } if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); yard.next(-1); } if (e.key === 'Enter') { e.preventDefault(); yard.openFocus(); } return; }
+  const base = Math.floor(station / 4) * 4;
   const n = { ArrowDown: station + 1, PageDown: station + 1, ' ': station + (e.shiftKey ? -1 : 1), ArrowUp: station - 1, PageUp: station - 1, Home: base, End: base + 3 }[e.key]; if (n === undefined) return; e.preventDefault(); if (!e.repeat) fly(n);
 });
 function travel(dt) {
@@ -397,6 +410,7 @@ function show(now, fresh) {
       smear(glow[4], glow[2], .28, 0, 1); smear(glow[2], glow[3], 0, .28, 1); smear(glow[3], glow[2], 1.9, 0, 1); smear(glow[2], glow[3], 0, 1.9, 1); }
   }
   o.g.value = glow[0].texture; o.g2.value = glow[1].texture; o.g3.value = glow[3].texture;
+  if (yard.mix > 0.01) { R.setRenderTarget(rtY); R.setClearColor(0, 0); R.clear(); yard.draw(); o.yardOn.value = 1; o.cityDep.value = rtA.depthTexture; } else o.yardOn.value = 0;
   draw(out, null); return boot;
 }
 
@@ -405,10 +419,10 @@ const names = built.names.map(([n, h, x0, z0, x1, z1]) => ({ n, h, b: new THREE.
 const LETTERS = new THREE.Box3(V3(...built.letters[0]), V3(...built.letters[1])); names.push({ n: 'DRNDT Studio', b: LETTERS });
 /* ---- pings: where each project is ---- */
 const CH = 9.6;   // one character of 16px IBM Plex Mono
-const PING = [['b', GATE, '#6f9dff', 'DORD'], ['v', VGATE, '#e7e2cd', 'Vantage'], ['s', V3(-392, 40, 740), '#ff6a2b', 'Sofia']].map(([id, at, col, name], i) => {
-  const el = document.createElementNS('http://www.w3.org/2000/svg', 'a'), top = [90, 230, innerWidth < 700 ? 60 : 170][i]; el.setAttribute('href', `#${id}`); el.setAttribute('aria-label', `Fly to ${name}`); el.style.color = col;
+const PING = [['b', GATE, '#6f9dff', 'DORD'], ['v', VGATE, '#e7e2cd', 'Vantage'], ['s', V3(-392, 40, 740), '#ff6a2b', 'Sofia'], ['p', V3(YARD.x, 8, YARD.z), '#ffffff', 'Projects']].map(([id, at, col, name], i) => {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', 'a'), top = [90, 230, innerWidth < 700 ? 60 : 170, 120][i]; el.setAttribute('href', id === 'p' ? '#projects' : `#${id}`); el.setAttribute('aria-label', `Fly to ${name}`); el.style.color = col;
   el.innerHTML = `<rect x="-8" y="-28" width="${name.length * CH + 26}" height="44" fill="transparent"/><path class="beam"/><g class="rings"><ellipse/><ellipse/><ellipse/></g><path class="dot" d="M0 -5L5 0L0 5L-5 0Z"/><text class="nm" x="12" y="5">${name}</text>`;
-  $('#pings').prepend(el); el.addEventListener('click', (e) => { e.preventDefault(); if (nearTower(e.clientX, e.clientY, 11) /* on a phone the names lie across the tower */) celebrate(); else to(i + 1); }); return { el, at, top, w: name.length * CH, long: name.length * CH, k: [9, 15, 21][i], beam: el.querySelector('.beam'), rings: [...el.querySelectorAll('ellipse')], dot: [...el.querySelectorAll('.dot,.nm,rect')] };
+  $('#pings').prepend(el); el.addEventListener('click', (e) => { e.preventDefault(); if (nearTower(e.clientX, e.clientY, 11) /* on a phone the names lie across the tower */) celebrate(); else if (id === 'p') yard.enter(-1); else to(i + 1); }); return { el, at, top, w: name.length * CH, long: name.length * CH, k: [9, 15, 21, 0][i], yard: id === 'p', beam: el.querySelector('.beam'), rings: [...el.querySelectorAll('ellipse')], dot: [...el.querySelectorAll('.dot,.nm,rect')] };
 });
 // The Sky Tower has a secret. It is thin from the harbour, so anything close to it on screen counts
 const nearTower = (x, y, reach = 20) => { if (still || paused || flight || orbit || dive > 0 || busy() || !(key < .5 || key > HOME - .5)) return false;
@@ -416,13 +430,13 @@ const nearTower = (x, y, reach = 20) => { if (still || paused || flight || orbit
   return Math.hypot(x - lerp(a[0], b[0], t), y - lerp(a[1], b[1], t)) < Math.max(reach, Math.abs(b[1] - a[1]) * .05); };
 // Clicking the letters opens their About. A click that only closes the contact menu doesn't count
 { let menu = false; addEventListener('pointerdown', () => { menu = !!$('.fan:popover-open'); }, true);
-  addEventListener('click', (e) => { if (menu || dragged || busy() || e.target.closest('a,button,dialog')) return; if (orbit) return homeward(); if (nearTower(e.clientX, e.clientY)) return celebrate(); if (flight || key > .5) return; ray.setFromCamera({ x: e.clientX / W * 2 - 1, y: 1 - e.clientY / H * 2 }, cam); if (ray.ray.intersectsBox(LETTERS)) $('[data-about=drndt]').click(); }); }
+  addEventListener('click', (e) => { if (menu || dragged || busy() || e.target.closest('a,button,dialog')) return; if (yard.on) { yard.clickAt(e.clientX, e.clientY, W, H); return; } if (orbit) return homeward(); if (nearTower(e.clientX, e.clientY)) return celebrate(); if (flight || key > .5) return; ray.setFromCamera({ x: e.clientX / W * 2 - 1, y: 1 - e.clientY / H * 2 }, cam); if (ray.ray.intersectsBox(LETTERS)) $('[data-about=drndt]').click(); }); }
 const to = (i) => fly(Math.floor(station / 4) * 4 + i);
 let small = null;
 function pings(now) {
   if (small !== W < 700) { small = W < 700; for (const p of PING) { const r = p.el.querySelector('rect'); p.w = small ? 0 : p.long; r.setAttribute('x', small ? -20 : -8); r.setAttribute('width', small ? 40 : p.long + 26); } }   // phones only get the pings: the names would cover the tower
   for (const p of PING) {
-    const near = p.at.distanceTo(cam.position), show = near > (p.k === 21 ? 900 : 90) && (key > 25.5 || key < p.k - .4) && !(key > 4 && key < 25 && p.k === 21) && !(p.k === 15 && key > 7 && key < 9.7), a = p.at.clone().project(cam), b = p.at.clone().setY(p.at.y + p.top * clamp(near / 700, .25, 1)).project(cam), vis = show && dive < .02 && a.z < 1 && Math.abs(a.x) < 1.1 && b.y < 1.1; p.el.style.display = vis ? '' : 'none'; p.tag = null; if (!vis) continue;
+    const near = p.at.distanceTo(cam.position), show = p.yard ? !yard.on && (key < 4 || key > 25.5) : near > (p.k === 21 ? 900 : 90) && (key > 25.5 || key < p.k - .4) && !(key > 4 && key < 25 && p.k === 21) && !(p.k === 15 && key > 7 && key < 9.7), a = p.at.clone().project(cam), b = p.at.clone().setY(p.at.y + p.top * clamp(near / 700, .25, 1)).project(cam), vis = show && dive < .02 && a.z < 1 && Math.abs(a.x) < 1.1 && b.y < 1.1; p.el.style.display = vis ? '' : 'none'; p.tag = null; if (!vis) continue;
     const X = (a.x + 1) / 2 * W, Y = (1 - a.y) / 2 * H, T = Math.max(40, (1 - b.y) / 2 * H), e = p.at.clone().add(V3(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar((small ? 45 : 110) * clamp(near / 1500, .12, 1))).project(cam), rx = Math.abs(e.x - a.x) / 2 * W, tilt = clamp(Math.abs(cam.getWorldDirection(V3()).y) * 1.05, .16, 1);
     p.tag = [X - 14, T - 16, X + p.w + 22, T + 14]; p.beam.setAttribute('d', `M${X} ${Y}V${T + 5}`); p.dot.forEach((d) => { d.style.translate = `${X}px ${T}px`; });
     p.rings.forEach((r, i) => { const t = still ? (i + 1) / 3 : ((now - idle) / 2600 + i / 3 + p.k * .13) % 1, s = 1 - (1 - t) ** 2.4; r.setAttribute('cx', X); r.setAttribute('cy', Y); r.setAttribute('rx', rx * s); r.setAttribute('ry', rx * s * tilt); r.style.opacity = (1 - t) * .9; });
@@ -490,7 +504,7 @@ function step(now) {
   const before = prog; prog = travel(dt); const was = dive; dive = still ? +deep : clamp(dive + (deep ? dt / 3 : -dt / 1.9)); const dove = dive !== was;
   vel = lerp(vel, dt ? (prog - before) / dt : 0, .3); if (Math.abs(vel) < .0005) vel = 0;
   const ax = still || paused ? sx : mx, ay = still || paused ? sy : my, k = 1 - Math.exp(-dt * 3); const px = sx, py = sy; sx = lerp(sx, ax, k); sy = lerp(sy, ay, k); if (Math.abs(sx - ax) < .002) sx = ax; if (Math.abs(sy - ay) < .002) sy = ay;
-  tour(dt); const hung = swing.x + swing.y * 7; spring(dt); const moved = hung !== swing.x + swing.y * 7 || prog !== before || px !== sx || py !== sy || dirty || dove; if (moved) { looks = 0; dirty = false; }
+  tour(dt); const yardMoved = yard.step(dt); if (yard.on) yard.hoverAt((mx + 1) / 2 * W, (1 - my) / 2 * H, W, H); const hung = swing.x + swing.y * 7; spring(dt); const moved = hung !== swing.x + swing.y * 7 || prog !== before || px !== sx || py !== sy || dirty || dove || yardMoved || yard.on; if (moved) { looks = 0; dirty = false; }
   const s = at(), stop = STOPS.findIndex((x, i) => i && s > x - .03 && s < x + .036); root.classList.toggle('fly', s > .016 && s < .984); hint.style.setProperty('--pull', Math.abs(pull) / NEED);
   const next = flight ? -1 : ((station % 4) + 4) % 4; if (hint.dataset.next != next) hint.dataset.next = next; ['b', 'v', 's'].forEach((c, i) => root.classList.toggle(`at-${c}`, stop === i + 1));
   if (!Q.has('manual')) {

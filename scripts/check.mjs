@@ -14,7 +14,7 @@ import { serve } from './serve.mjs';
 const args = process.argv.slice(2), quick = args.includes('--quick'), only = args.find((a) => a.startsWith('--only='))?.slice(7), remote = args.find((a) => /^https?:/.test(a))?.replace(/\/$/, '');
 const unknown = args.filter((a) => a !== '--quick' && !a.startsWith('--only=') && !/^https?:/.test(a)); if (unknown.length) { console.error('Unknown option: ' + unknown.join(' ')); process.exit(2); }
 const SHOTS = fileURLToPath(new URL('../shots/', import.meta.url)), WAIT = 240_000;   // without a graphics card a flight takes minutes, not seconds
-const STOPS = ['drndt', 'dord', 'vantage', 'sofia'], SECTION = { drndt: '#a', dord: '#b', vantage: '#v2', sofia: '#s' };
+const STOPS = ['drndt', 'dord', 'vantage', 'sofia'], SECTION = { drndt: '#a', dord: '#b', vantage: '#v2', sofia: '#s', projects: '#p' };
 const DEVICE = {
   chromium: { desktop: { viewport: { width: 1280, height: 720 } }, phone: devices['Galaxy S24'] || devices['Pixel 7'] },
   webkit: { desktop: { viewport: { width: 1280, height: 720 } }, phone: devices['iPhone 15'] },
@@ -168,6 +168,18 @@ const missing = { engine: 'chromium', device: 'phone', name: '404', run() { retu
 const jobs = [];
 for (const engine of Object.keys(ENGINES)) for (const device of ['phone', 'desktop']) { const who = { engine, device }; jobs.push(...(quick ? [boot(who), ...STOPS.map((s) => still(who, s))] : STOPS.map((s) => city(who, s))), stills(who)); if (!quick) jobs.push(noScript(who), ...PAGES.map((p) => plain(who, p))); }
 if (!quick) jobs.push(links, missing);
+jobs.push({ engine: Object.keys(ENGINES)[0], device: 'desktop', name: '3d-projects', calm: true, run() {
+  return visit(this, '/?manual#projects', async (v) => {
+    await v.page.waitForFunction(() => window.sensor || document.documentElement.classList.contains('flat'));
+    await v.page.evaluate(() => { for (let i = 0; i < 8; i++) window.sensor?.step(0); });
+    await v.page.locator('html.yard #p h2').waitFor({ state: 'visible' });
+    await v.shot('3d-projects');
+    const css = await v.page.addStyleTag({ content: 'body,#v{background:#000!important}body>:not(#v){opacity:0!important;transition:none!important}' });
+    const { channels } = await sharp(await v.page.screenshot({ scale: 'css' })).stats(), depth = Math.max(...channels.map((c) => c.stdev));
+    v.ok(depth > 12, `projects: the city is not drawn (contrast ${depth.toFixed(1)})`);
+    await css.evaluate((el) => el.remove());
+  });
+} });
 const title = (j) => `${j.engine} ${j.device} ${j.name}`, todo = jobs.filter((j) => !only || title(j).includes(only)); if (!todo.length) { console.error(`No job matches --only=${only}. There are:\n${jobs.map(title).join('\n')}`); process.exit(2); }
 if (!only) rmSync(SHOTS, { recursive: true, force: true }); mkdirSync(SHOTS, { recursive: true });
 const from = Date.now(), queue = [...todo]; let fails = 0;
