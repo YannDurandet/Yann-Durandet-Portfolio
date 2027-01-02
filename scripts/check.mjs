@@ -128,6 +128,29 @@ const still = (who, stop) => ({ ...who, name: `3d-${stop}`, calm: true, run() {
   });
 } });
 
+// The projects in the harbour: every board faces the camera and nothing stands in front of it, its sheet opens, and there is a way home
+const harbour = (who) => ({ ...who, name: '3d-projects', calm: true, run() {
+  return visit(this, '/?manual#projects', async (v) => {
+    const { page, ok, shot, press } = v, tick = (n) => page.evaluate((k) => { for (let i = 0; i < k; i++) window.sensor?.step(0); }, n);
+    await page.waitForFunction(() => window.sensor || document.documentElement.classList.contains('flat')); await tick(4); await calmed(page); await page.waitForLoadState('networkidle'); await tick(4);
+    await layout(v, 'projects'); await shot('3d-projects');
+    const count = await page.evaluate(() => window.sensor.yard.boards.length); ok(count > 10, `only ${count} boards`);
+    for (let i = 0; i < count; i++) {
+      await page.keyboard.press('ArrowDown'); await tick(1); await layout(v, 'projects');
+      const bad = await page.evaluate((n) => { const { yard, cam } = window.sensor, b = yard.boards[n], m = yard.scene.children[n].children[0], V = cam.position.constructor, at = (x, y) => m.localToWorld(new V(x * b.w / 2, y * b.h / 2, 0)).project(cam), said = [];
+        if (yard.focus !== n) return ['the camera did not go there']; if (!(at(.9, 0).x > at(-.9, 0).x)) said.push('mirrored');
+        for (const [x, y] of [[0, 0], [-.95, -.95], [.95, -.95], [-.95, .95], [.95, .95]]) { const p = at(x, y); if (Math.abs(p.x) > 1 || Math.abs(p.y) > 1) said.push('partly off the screen'); else if (!yard.point(p.x, p.y) || yard.hovered !== n) said.push('another board is in front'); }
+        return [...new Set(said)]; }, i);
+      for (const b of bad) ok(false, `board ${i + 1}: ${b}`);
+      if (i === 1) { await page.waitForLoadState('networkidle'); await tick(6); await shot('3d-projects-board'); }
+    }
+    await press('#p [data-yard-open]'); await page.waitForFunction(() => document.querySelector('#about-yard').open && [...document.querySelectorAll('#about-yard .shots img')].every((i) => i.complete && i.naturalWidth));
+    ok(await page.locator('#about-yard h2').innerText() !== '', 'the project sheet has no title'); await calmed(page); await shot('3d-projects-about');
+    await press('#about-yard .shut'); await page.waitForFunction(() => !document.querySelector('#about-yard').open);
+    await press('#p [data-yard-back]'); await tick(2); await calmed(page); await layout(v, 'drndt');
+  });
+} });
+
 /* ---- the home page without 3D ---- */
 const stills = (who) => ({ ...who, name: 'stills', off: true, run() {
   return visit(this, '/', async (v) => {
@@ -166,20 +189,8 @@ const missing = { engine: 'chromium', device: 'phone', name: '404', run() { retu
 
 /* ---- run ---- */
 const jobs = [];
-for (const engine of Object.keys(ENGINES)) for (const device of ['phone', 'desktop']) { const who = { engine, device }; jobs.push(...(quick ? [boot(who), ...STOPS.map((s) => still(who, s))] : STOPS.map((s) => city(who, s))), stills(who)); if (!quick) jobs.push(noScript(who), ...PAGES.map((p) => plain(who, p))); }
+for (const engine of Object.keys(ENGINES)) for (const device of ['phone', 'desktop']) { const who = { engine, device }; jobs.push(...(quick ? [boot(who), ...STOPS.map((s) => still(who, s))] : STOPS.map((s) => city(who, s))), harbour(who), stills(who)); if (!quick) jobs.push(noScript(who), ...PAGES.map((p) => plain(who, p))); }
 if (!quick) jobs.push(links, missing);
-jobs.push({ engine: Object.keys(ENGINES)[0], device: 'desktop', name: '3d-projects', calm: true, run() {
-  return visit(this, '/?manual#projects', async (v) => {
-    await v.page.waitForFunction(() => window.sensor || document.documentElement.classList.contains('flat'));
-    await v.page.evaluate(() => { for (let i = 0; i < 8; i++) window.sensor?.step(0); });
-    await v.page.locator('html.yard #p h2').waitFor({ state: 'visible' });
-    await v.shot('3d-projects');
-    const css = await v.page.addStyleTag({ content: 'body,#v{background:#000!important}body>:not(#v){opacity:0!important;transition:none!important}' });
-    const { channels } = await sharp(await v.page.screenshot({ scale: 'css' })).stats(), depth = Math.max(...channels.map((c) => c.stdev));
-    v.ok(depth > 12, `projects: the city is not drawn (contrast ${depth.toFixed(1)})`);
-    await css.evaluate((el) => el.remove());
-  });
-} });
 const title = (j) => `${j.engine} ${j.device} ${j.name}`, todo = jobs.filter((j) => !only || title(j).includes(only)); if (!todo.length) { console.error(`No job matches --only=${only}. There are:\n${jobs.map(title).join('\n')}`); process.exit(2); }
 if (!only) rmSync(SHOTS, { recursive: true, force: true }); mkdirSync(SHOTS, { recursive: true });
 const from = Date.now(), queue = [...todo]; let fails = 0;

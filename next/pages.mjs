@@ -202,10 +202,6 @@ const card = (p) => {
   const year = p.year ? `<span>${e(p.year)}</span>` : '';
   const href = p.href ? `<p class="more"><a href="${p.href}">${p.href.startsWith('http') ? 'Open the project' : 'Read the case study'}</a></p>` : '';
   const badge = BADGE[p.kind] ? `<p class="badge">${e(BADGE[p.kind])}</p>` : '';
-  if (p.deck) {
-    const slides = p.slides.map((s) => { const [w, h] = sizeOf(s.image, s.size); return `<img src="/work/gallery/${s.image}.jpg" srcset="/work/gallery/${s.image}-800.webp 800w, /work/gallery/${s.image}-1600.webp ${w}w" sizes="(max-width:900px) 100vw, 900px" width="${w}" height="${h}" alt="${e(s.alt)}" loading="lazy" decoding="async">`; }).join('');
-    return `<article class="card deck" data-title="${e(p.title)}" data-deck>${badge}<h2>${e(p.title)}</h2><p class="meta">${year}<span class="tags">${p.tags.map((t) => `<span>${e(t)}</span>`).join('')}</span></p><p>${e(p.desc)}</p><div class="deck-track" tabindex="0">${slides}</div><p class="deck-bar"><button class="chip" type="button" data-prev>Previous</button><span data-deck-label>1 of ${p.slides.length}</span><button class="chip" type="button" data-next>Next</button></p>${href}</article>`;
-  }
   return `<article class="card${p.wide ? ' wide' : ''}" data-title="${e(p.title)}">${pics}${badge}<h2>${e(p.title)}</h2><p class="meta">${year}<span class="tags">${p.tags.map((t) => `<span>${e(t)}</span>`).join('')}</span></p><p>${e(p.desc)}</p>${href}</article>`;
 };
 const posterCards = (p) => {
@@ -240,15 +236,14 @@ ${head(meta)}
 <h1>${e(GALLERY.h1)}</h1>
 <p class="lead">${e(GALLERY.lead)}</p>
 <p class="note">${e(GALLERY.note)}</p>
-<p><a href="/#projects">See them on the 3D map</a></p>
+<p><a href="/#projects">See them in the harbour</a></p>
 <h2>Formula One posters</h2>
 <div class="grid posters">
 ${shown.filter((p) => p.featured).map(posterCards).join('\n')}
 </div>
-${shown.filter((p) => p.deck).map((p) => card(p)).join('\n')}
 <h2>More projects</h2>
 <div class="grid">
-${shown.filter((p) => !p.featured && !p.deck).map((p) => card(p)).join('\n')}
+${shown.filter((p) => !p.featured).map((p) => card(p)).join('\n')}
 </div>
 </main>
 <dialog class="light" id="light" aria-label="Project picture">
@@ -267,7 +262,7 @@ ${shown.filter((p) => !p.featured && !p.deck).map((p) => card(p)).join('\n')}
 <p>Yann Durandet, Auckland, New Zealand. Available now for contract, fixed-term and remote work.</p>
 </footer>
 </div>
-<script src="/launch/gallery.js" defer></script>
+<script src="/launch/${V}gallery.js" defer></script>
 <!--/email_off--></body>
 </html>
 `,

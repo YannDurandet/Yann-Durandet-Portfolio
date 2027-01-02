@@ -1,23 +1,16 @@
 // Project gallery data. Add a project by appending an object here, dropping images in next/work/gallery/, then node next/build.mjs
 // Image files: {id}.jpg, {id}-800.webp, {id}-1600.webp. Extra shots use the same pattern with their own ids.
-// ZigZagGO deck: each slide is its own row. To replace a placeholder, change that row's `image` to the new file id and add the three files.
 export const GALLERY = {
   path: '/projects',
   title: 'Project gallery | Yann Durandet',
-  desc: 'Earlier projects by Yann Durandet, standing on the Auckland waterfront: personal Formula One posters, college brand work, and Pinpire.',
+  desc: 'Earlier projects by Yann Durandet, standing in Auckland harbour: personal Formula One posters, college brand work, and Pinpire.',
   h1: 'Projects',
-  lead: 'Earlier work, shown on the waterfront west of the city. The plain list below is the same set.',
-  note: 'College project marks school work. The Formula One posters are a personal project.',
+  lead: 'Posters, brands and apps from before and between the big ones.',
+  note: 'The Formula One posters are personal work. Anything marked College project was made at school.',
 };
 
 // Never publish these Figma exports, even if the files turn up later.
 export const EXCLUDE = ['l-agence', 'infographie-nws'];
-
-const slide = (n) => ({
-  image: 'zigzaggo-banner',
-  alt: `ZigZagGO brand deck, placeholder slide ${n} of 12`,
-  size: [1400, 632],
-});
 
 export const PROJECTS = [
   {
@@ -57,7 +50,7 @@ export const PROJECTS = [
   },
   {
     id: 'sonar', title: 'SONAR', year: '2025', kind: 'college',
-    desc: 'Brand identity. A custom wordmark on a copper, folded background. The old portfolio listed it as academic brand work.',
+    desc: 'Brand identity built around a custom wordmark.',
     tags: ['Branding'],
     image: 'sonar', alt: 'SONAR wordmark in white on a copper abstract background',
     more: [{ id: 'sonar-full', alt: 'Wider SONAR brand frame with the same wordmark' }],
@@ -65,21 +58,21 @@ export const PROJECTS = [
   },
   {
     id: 'everium', title: 'Everium', year: null, kind: 'college',
-    desc: 'Sport app design. The picture is a phone mockup of a log-in screen with email, password and social sign-in.',
+    desc: 'Sport app design, from the log-in screen up.',
     tags: ['UX/UI', 'App design'],
     image: 'everium', alt: 'Phone on a concrete ledge showing the Everium log-in screen',
     source: 'archive/portfolio assets/work/everium-1920px.webp',
   },
   {
     id: 'grotti', title: 'Grotti', year: null, kind: 'college',
-    desc: 'Motorsport brand identity. White wordmark with a star in the o, and Motor Sports underneath, on a red ridged ground.',
+    desc: 'Motorsport brand identity. A heavy white wordmark with a star for an o.',
     tags: ['Branding'],
     image: 'grotti', alt: 'Grotti Motor Sports wordmark in white on a red ridged background',
     source: 'archive/portfolio assets/work/grotti-1920px.webp',
   },
   {
     id: 'luna-leaf', title: 'Bijouterie Luna Leaf', year: null, kind: 'college',
-    desc: 'Jewellery brand identity. Geometric leaves on a dark green shopping bag.',
+    desc: 'Jewellery brand identity. Geometric leaves, made to be stamped on dark green.',
     tags: ['Branding'],
     image: 'luna-leaf', alt: 'Hand holding a dark green Bijouterie Luna Leaf shopping bag',
     source: 'archive/portfolio assets/work/bijouterie-luna-leaf-1920px.webp; older work-grid/jewelry.webp is the same mockup',
@@ -92,31 +85,31 @@ export const PROJECTS = [
     source: 'archive/portfolio assets/work/singe-racing-1920px.webp',
   },
   {
-    id: 'zigzaggo', title: 'ZigZagGO', year: '2025', kind: 'college', deck: true,
-    desc: 'Brand identity for ZigZagGO, an architecture app. The deck below uses the 2025 banner as a stand-in until the real frames are exported.',
+    id: 'zigzaggo', title: 'ZigZagGO', year: '2025', kind: 'college',
+    desc: 'Brand identity for ZigZagGO, an app about architecture, and the street campaign for its festival.',
     tags: ['Branding', 'Graphic design'],
     image: 'zigzaggo-banner', alt: 'ZigZagGO banner with a black diagonal stripe pattern and festival dates 28 September to 13 October',
     size: [1400, 632],
-    slides: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(slide),
+    more: [{ id: 'zigzaggo', alt: 'ZigZagGO billboard on a glass building in a city street' }],
     source: 'Figma export, 2025 Archive; the old portfolio listed Zigzaggo as academic brand work',
   },
   {
     id: 'petanque', title: 'Boule Pétanque Saint-Pierraise', year: null, kind: 'college',
-    desc: 'Brand identity for a pétanque association. The mark is a stylised boule; the old portfolio listed it as Association de Pétanque.',
+    desc: 'Brand identity for a pétanque association. The mark is a stylised boule.',
     tags: ['Branding'],
     image: 'petanque', alt: 'Boule Pétanque Saint-Pierraise logo on a dark gradient',
     source: 'archive/portfolio assets/work/petanque-1920px.webp',
   },
   {
     id: 'philippe', title: 'Restaurant Philippe', year: null, kind: 'college',
-    desc: 'Restaurant brand identity. A teal wall sign with an rP monogram and a Rouen address printed on the mockup.',
+    desc: 'Restaurant brand identity. A wall sign with an rP monogram.',
     tags: ['Branding'],
     image: 'philippe', alt: 'Teal Restaurant Philippe wall sign with an rP monogram',
     source: 'archive/portfolio assets/work/restaurant-philippe-1920px.webp',
   },
   {
     id: 'evasion', title: 'Art Evasion Nature', year: null, kind: 'college',
-    desc: 'Logo design. An abstract dark mark on a pale green ground. The old portfolio listed it as academic brand work.',
+    desc: 'Logo design. An abstract mark drawn from nature.',
     tags: ['Branding'],
     image: 'evasion', alt: 'Abstract dark logo for Art Evasion Nature on a pale green background',
     source: 'archive/portfolio assets/work/art-evasion-nature-1920px.webp',

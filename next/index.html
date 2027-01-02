@@ -8,15 +8,15 @@
 <meta name="theme-color" content="#000000">
 <link rel="preload" href="mono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<noscript><link rel="stylesheet" href="flat.css"><style>dialog{display:block!important;position:static!important;width:auto!important;height:auto!important;clip-path:none!important}button.chip,#fan,#fan-drndt{display:none}</style></noscript>
+<noscript><link rel="stylesheet" href="flat.css"><style>dialog{display:block!important;position:static!important;width:auto!important;height:auto!important;clip-path:none!important}button.chip,#fan,#fan-drndt{display:none}#about-yard{display:none!important}</style></noscript>
 </head>
 <body>
 <canvas id="v" aria-hidden="true"></canvas>
 <svg id="pings"></svg>
 <svg id="o" aria-hidden="true"><g id="box"><path id="bb"/><path id="bk"/><text id="bl"></text></g></svg>
 <main>
-<section id="a"><h1 class="t" data-size="15">Yann Durandet</h1><p class="t" data-size="15">Product design, engineering and AI</p><p><a class="t" data-size="15" href="/Yann_Durandet_CV.pdf">Download CV</a></p><p><a class="t" data-size="15" href="/projects" data-yard>Projects</a></p><p><button class="chip" data-about="drndt"><span class="t" data-size="15">About</span></button></p></section>
-<section id="p"><h2 class="t" data-size="15">Projects</h2><p class="t" data-size="15" data-yard-name>On the waterfront</p><p><button class="chip" type="button" data-yard-open><span class="t" data-size="15">Open</span></button></p><p><button class="chip" type="button" data-yard-back><span class="t" data-size="15">Back to DRNDT</span></button></p></section>
+<section id="a"><h1 class="t" data-size="15">Yann Durandet</h1><p class="t" data-size="15">Product design, engineering and AI</p><p class="two"><a class="t" data-size="15" href="/Yann_Durandet_CV.pdf">Download CV</a><a class="t" data-size="15" href="/projects" data-yard>Projects</a></p><p><button class="chip" data-about="drndt"><span class="t" data-size="15">About</span></button></p></section>
+<section id="p" aria-live="polite"><h2 class="t" data-size="15">Projects</h2><p class="t" data-size="15" data-yard-name>Earlier work</p><p><a class="t" data-size="15" href="/" data-yard-back>Back to DRNDT</a></p><p><button class="chip" type="button" data-yard-open data-about="yard" hidden><span class="t" data-size="15">About</span></button></p></section>
 <section id="b"><h2 class="t" data-size="15">Department of Racing Drivers</h2><p class="t" data-size="15">Designed, built and maintained</p><p><a class="t" data-size="15" href="https://dord.racing">dord.racing</a></p><p><a class="chip" href="/dord" data-about="dord" draggable="false"><span class="t" data-size="15">About</span></a></p></section>
 <section id="v2"><h2 class="t" data-size="15">Vantage Automobiles</h2><p class="t" data-size="15">Brand identity</p><p><a class="chip" href="/vantage" data-about="vantage" draggable="false"><span class="t" data-size="15">About</span></a></p></section>
 <section id="s"><h2 class="t" data-size="15">Sofia by SGS</h2><p class="t" data-size="15">97,000 daily users, 17+ languages</p><p><a class="chip" href="/sofia" data-about="sofia" draggable="false"><span class="t" data-size="15">About</span></a></p></section>
@@ -61,6 +61,10 @@
 <blockquote>The redesigned Sofia shipped to a global rollout without a single major regression in user feedback.</blockquote>
 <h3 class="t" data-size="19">Shipped. Globally. Clean.</h3><p>The redesigned platform went live across SGS's global network without a significant regression in user feedback. That matters on a tool used daily by 97,000 people, in 17+ languages, with no tolerance for confusion.</p><p>The component library is now the design foundation for ongoing Sofia development. The information architecture I rebuilt became the navigation structure in the shipped product.</p>
 <p class="end">Have a product that's outgrown its design?</p><ul class="ways"><li><a class="t" data-size="15" href="https://x.com/YannDurandet">X (Twitter)</a></li><li><a class="t" data-size="15" href="https://instagram.com/durandet.studio">Instagram</a></li><li><a class="t" data-size="15" href="https://www.linkedin.com/in/yann-durandet-web-designer/">LinkedIn</a></li><li><a class="t" data-size="15" href="mailto:durandet.yann.pro@gmail.com?subject=Work%20with%20Yann%20Durandet">durandet.yann.pro@gmail.com</a></li><li><a class="t" data-size="15" href="/Yann_Durandet_CV.pdf">Download CV</a></li></ul>
+</div></dialog>
+<dialog id="about-yard" class="sheet" aria-label="Project"><div class="read" tabindex="-1" autofocus>
+<div class="bar"><button class="chip shut"><span class="t" data-size="15">Close</span></button></div>
+<h2 class="t" data-size="30"></h2><p class="lead"></p><p class="tags"></p><p class="go"><a class="t" data-size="19" href="/projects"></a></p><div class="shots"></div>
 </div></dialog>
 <dialog id="about-drndt" class="deep" aria-label="About Yann Durandet"><div class="veil"><div class="swim" tabindex="-1" autofocus>
 <h2 class="quote"><span>Sufficiently advanced</span> <span>engineering is</span> <span>indistinguishable from art</span></h2>
