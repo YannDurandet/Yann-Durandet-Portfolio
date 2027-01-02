@@ -4,6 +4,7 @@
 
 ## Work
 
+- [Projects](https://durandet.studio/projects): College and earlier studio projects by Yann Durandet: brand identity, app design, illustration, UX and front-end work recovered from the previous portfolio.
 - [Department of Racing Drivers](https://durandet.studio/dord): DORD is a live 2027 motorsport calendar Yann Durandet designed, built and maintains: 26 championships, about 760 pages, Astro on Cloudflare.
 - [Vantage Automobiles](https://durandet.studio/vantage): Logo, colour palette, type and brand guidelines for Vantage, an independent automotive consultancy that started with no visual identity at all.
 - [Sofia by SGS](https://durandet.studio/sofia): A two-year UX and UI redesign of the SGS oil condition monitoring platform: 97,000 daily users, 17+ languages, 40+ countries. Sole designer, every screen.

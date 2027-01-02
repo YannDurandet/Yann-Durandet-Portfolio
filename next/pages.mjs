@@ -1,8 +1,9 @@
-// The pages search engines and shared links land on: /dord, /vantage, /sofia, /brand-identity, /web-design, /ux-design, /engineering.
-// Plain HTML with no script. Case study words come from content.mjs, service words are below. Run by build.mjs
+// The pages search engines and shared links land on: /dord, /vantage, /sofia, /projects, /brand-identity, /web-design, /ux-design, /engineering.
+// Plain HTML. Case study words come from content.mjs, gallery cards from gallery.mjs, service words are below. Run by build.mjs
 import { transformSync } from 'esbuild';
 import { readFileSync } from 'node:fs';
 import { CASES } from './content.mjs';
+import { EXCLUDE, GALLERY, PROJECTS } from './gallery.mjs';
 import { S, CV, MAIL } from './about.mjs';
 
 export const SITE = 'https://durandet.studio';
@@ -121,7 +122,11 @@ const SERVICES = {
   },
 };
 
-const css = (V) => transformSync(`@font-face{font-family:Mono;src:url(/launch/${V}mono-400.woff2) format('woff2');font-weight:400;font-display:swap}@font-face{font-family:Mono;src:url(/launch/${V}mono-500.woff2) format('woff2');font-weight:500;font-display:swap}@font-face{font-family:Mono;src:url(/launch/${V}mono-600.woff2) format('woff2');font-weight:600;font-display:swap}` + readFileSync(new URL('page.css', import.meta.url), 'utf8'), { loader: 'css', minify: true }).code.trim();
+const face = (V) => `@font-face{font-family:Mono;src:url(/launch/${V}mono-400.woff2) format('woff2');font-weight:400;font-display:swap}@font-face{font-family:Mono;src:url(/launch/${V}mono-500.woff2) format('woff2');font-weight:500;font-display:swap}@font-face{font-family:Mono;src:url(/launch/${V}mono-600.woff2) format('woff2');font-weight:600;font-display:swap}`;
+const css = (V) => transformSync(face(V) + readFileSync(new URL('page.css', import.meta.url), 'utf8'), { loader: 'css', minify: true }).code.trim();
+const galleryCss = (V) => transformSync(face(V) + readFileSync(new URL('gallery.css', import.meta.url), 'utf8'), { loader: 'css', minify: true }).code.trim();
+const SIZE = { 'sofia-before': [848, 1120], 'sofia-after': [848, 1120], 'sofia-icons': [1600, 900], 'sofia-phone': [1600, 900], 'sonar-full': [1600, 900] };
+const sizeOf = (id) => SIZE[id] || [1600, 1000];
 const list = (rows) => `<dl>${rows.map(([k, v]) => `<dt>${e(k)}</dt><dd>${e(v)}</dd>`).join('')}</dl>`;
 const img = ([name, small, w, h, alt], sizes) => `<img src="/work/${name}.jpg" srcset="/work/${name}-${small}.avif ${small}w, /work/${name}-${w}.avif ${w}w" sizes="${sizes}" width="${w}" height="${h}" alt="${e(alt)}" loading="lazy" decoding="async">`
   .replace(/<img src="([^"]+)" srcset="([^"]+)" sizes="([^"]+)"/, '<picture><source type="image/avif" srcset="$2" sizes="$3"><img src="$1"') + '</picture>';
@@ -163,7 +168,7 @@ ${body}
 <p><a class="chip" href="${MAIL}">Work with me</a></p>
 <ul class="row">${S.slice(0, -1).map(([k, u]) => `<li><a href="${u}">${k}</a></li>`).join('')}<li><a href="${CV}">Download CV</a></li><li><a href="https://yanndurandet.me/blog/">Blog</a></li></ul>
 <h2>Work</h2>
-<ul class="row">${links(Object.keys(WORK).filter((k) => k !== id), WORK, 'name')}</ul>
+<ul class="row"><li><a href="/projects">Projects</a></li>${links(Object.keys(WORK).filter((k) => k !== id), WORK, 'name')}</ul>
 <h2>Services</h2>
 <ul class="row">${links(Object.keys(SERVICES).filter((k) => k !== id), SERVICES, 'name')}</ul>
 <p>Yann Durandet, Auckland, New Zealand. Available now for contract, fixed-term and remote work.</p>
@@ -187,7 +192,65 @@ const service = (id, s) => {
     `<h2>Proof.</h2>${s.work.map((k) => `<p><a href="/${k}">${e(WORK[k].name)}</a><br>${e(CASES[k].hook)}</p>`).join('')}`].join('\n');
   return { path: `/${id}`, images: [`${id}-auckland`], ...s, render: page(id, s, body, (url) => ({ '@type': 'Service', '@id': `${url}#service`, name: s.h1, serviceType: s.name, description: s.desc, url, provider: { '@id': `${SITE}/#studio` }, areaServed: STUDIO.areaServed })) };
 };
-export const PAGES = [...Object.entries(WORK).map(([k, w]) => work(k, w)), ...Object.entries(SERVICES).map(([k, s]) => service(k, s))];
+const shot = (id, alt, title) => { const [w, h] = sizeOf(id); return `<span hidden data-shot="/work/gallery/${id}-1600.webp" data-alt="${e(alt)}" data-w="${w}" data-h="${h}"></span>`; };
+const shown = PROJECTS.filter((p) => !EXCLUDE.includes(p.id) && !EXCLUDE.includes(p.image));
+const card = (p) => {
+  const [w, h] = sizeOf(p.image), extras = p.more || [];
+  const pics = [`<a class="pic" href="/work/gallery/${p.image}.jpg"><picture><source type="image/webp" srcset="/work/gallery/${p.image}-800.webp 800w, /work/gallery/${p.image}-1600.webp 1600w" sizes="(max-width:620px) 100vw, (max-width:900px) 50vw, 33vw"><img src="/work/gallery/${p.image}.jpg" width="${w}" height="${h}" alt="${e(p.alt)}" loading="lazy" decoding="async"></picture></a>`, shot(p.image, p.alt), ...extras.map((m) => shot(m.id, m.alt))].join('');
+  const year = p.year ? `<span>${e(p.year)}</span>` : '';
+  const href = p.href ? `<p class="more"><a href="${p.href}">${p.href.startsWith('http') ? 'Open the project' : 'Read the case study'}</a></p>` : '';
+  return `<article class="card${p.portrait ? ' portrait' : ''}" data-title="${e(p.title)}">${pics}<p class="badge">${e(GALLERY.badge)}</p><h2>${e(p.title)}</h2><p class="meta">${year}<span class="tags">${p.tags.map((t) => `<span>${e(t)}</span>`).join('')}</span></p><p>${e(p.desc)}</p>${href}</article>`;
+};
+const galleryPage = () => {
+  const images = shown.flatMap((p) => [`gallery/${p.image}`, ...(p.more || []).map((m) => `gallery/${m.id}`)]);
+  const url = `${SITE}${GALLERY.path}`;
+  const meta = { path: GALLERY.path, title: GALLERY.title, desc: GALLERY.desc, share: '/launch/og/projects.jpg', shareAlt: 'SONAR wordmark from the project gallery', graph: [WEBSITE, STUDIO, PERSON, { '@type': 'CollectionPage', '@id': `${url}#page`, url, name: GALLERY.h1, description: GALLERY.desc, inLanguage: 'en-NZ', isPartOf: { '@id': `${SITE}/#site` }, about: { '@id': `${SITE}/#yann` } }] };
+  return {
+    path: GALLERY.path, images, name: GALLERY.h1, desc: GALLERY.desc,
+    render: (V) => `<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+${head(meta)}
+<link rel="preload" href="/launch/${V}mono-400.woff2" as="font" type="font/woff2" crossorigin>
+<style>${galleryCss(V)}</style>
+</head>
+<body><!--email_off-->
+<div class="wrap">
+<nav aria-label="Breadcrumb"><ol><li><a class="chip" href="/">DRNDT Studio</a></li><li aria-current="page">Projects</li></ol></nav>
+<main>
+<h1>${e(GALLERY.h1)}</h1>
+<p class="lead">${e(GALLERY.lead)}</p>
+<p class="note"><span class="badge">${e(GALLERY.badge)}</span> ${e(GALLERY.note)}</p>
+<div class="grid">
+${shown.map(card).join('\n')}
+</div>
+</main>
+<dialog class="light" id="light" aria-label="Project picture">
+<figure><figcaption></figcaption></figure>
+<p class="bar"><button class="chip" type="button" data-prev>Previous</button><button class="chip" type="button" data-next>Next</button><button class="chip" type="button" data-close>Close</button></p>
+<p hidden data-title></p>
+</dialog>
+<footer>
+<p class="end">Available now for contract, fixed-term and remote work.</p>
+<p><a class="chip" href="${MAIL}">Work with me</a></p>
+<ul class="row">${S.slice(0, -1).map(([k, u]) => `<li><a href="${u}">${k}</a></li>`).join('')}<li><a href="${CV}">Download CV</a></li><li><a href="https://yanndurandet.me/blog/">Blog</a></li></ul>
+<h2>Work</h2>
+<ul class="row">${links(Object.keys(WORK), WORK, 'name')}</ul>
+<h2>Services</h2>
+<ul class="row">${links(Object.keys(SERVICES), SERVICES, 'name')}</ul>
+<p>Yann Durandet, Auckland, New Zealand. Available now for contract, fixed-term and remote work.</p>
+</footer>
+</div>
+<script src="/launch/gallery.js" defer></script>
+<!--/email_off--></body>
+</html>
+`,
+  };
+};
+export const PAGES = [galleryPage(), ...Object.entries(WORK).map(([k, w]) => work(k, w)), ...Object.entries(SERVICES).map(([k, s]) => service(k, s))];
 
 export const sitemap = (changed) => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
@@ -200,6 +263,7 @@ export const llms = () => `# Yann Durandet
 
 ## Work
 
+- [Projects](${SITE}/projects): ${GALLERY.desc}
 ${Object.entries(WORK).map(([k, w]) => `- [${w.name}](${SITE}/${k}): ${w.desc}`).join('\n')}
 
 ## Services

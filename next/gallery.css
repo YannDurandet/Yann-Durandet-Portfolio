@@ -1,0 +1,32 @@
+/* The project gallery: a plain page, no 3D. Same mono type and chips as the other pages behind the city. */
+*{box-sizing:border-box}html{background:#000;color:#fff;color-scheme:dark;-webkit-text-size-adjust:100%}
+body{margin:0;font:400 16px/1.7 Mono,ui-monospace,Menlo,Consolas,monospace}
+h1,h2,p,ul,figure,dialog{margin:0}ul{list-style:none;padding:0}img{display:block;max-width:100%;height:auto}
+a{color:inherit;text-decoration-thickness:1.5px;text-underline-offset:.28em}a:hover{text-decoration-color:transparent}a:focus-visible,button:focus-visible{outline:2px solid;outline-offset:5px}
+.wrap{width:min(1180px,calc(100% - 40px));margin:0 auto;padding:28px 0 72px}
+nav ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.chip{display:inline-block;padding:14px 38px 14px 22px;line-height:20px;font-size:18px;white-space:nowrap;text-decoration:none;background:#fff;color:#000;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 100%,0 100%);position:relative;isolation:isolate;border:0;cursor:pointer;font:inherit}
+.chip::before{content:"";position:absolute;inset:0;z-index:-1;background:#000;opacity:0;clip-path:polygon(2px 2px,calc(100% - 23.3px) 2px,calc(100% - 3.1px) calc(100% - 2px),2px calc(100% - 2px))}
+.chip:is(:hover,:focus-visible){color:#fff;outline:none}.chip:is(:hover,:focus-visible)::before{opacity:1}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.2;font-weight:400;letter-spacing:-.01em;margin:36px 0 18px}
+.lead,.note{max-width:62ch;text-wrap:pretty}.lead{font-size:20px;line-height:1.45;font-weight:500;margin:0 0 12px}
+.note{margin:0 0 28px;opacity:.8}
+.badge{display:inline-block;width:fit-content;border:1px solid #fff;padding:2px 8px;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:28px 22px}
+.card{display:grid;gap:10px;align-content:start}
+.card a.pic{display:block;background:#111;overflow:hidden}
+.card img{width:100%;aspect-ratio:16/10;object-fit:cover}
+.card.portrait img{aspect-ratio:3/4;object-fit:contain;background:#111}
+.card h2{font-size:18px;font-weight:500;line-height:1.3}
+.meta{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:13px;opacity:.85}
+.tags{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:13px}
+.card p{margin:0;max-width:none;font-size:15px;line-height:1.55}
+.more{font-size:14px}
+footer{margin-top:64px}footer p{margin:0 0 12px}footer .row{display:flex;flex-wrap:wrap;gap:4px 28px}footer .row a{display:inline-block;padding:10px 0}
+dialog.light{border:0;padding:0;max-width:min(1100px,calc(100vw - 24px));width:100%;background:#000;color:#fff}
+dialog.light::backdrop{background:rgb(0 0 0/.82)}
+.light figure{padding:16px 16px 8px}.light img{width:100%;max-height:74vh;object-fit:contain;background:#111}
+.light figcaption{padding:10px 4px 0;font-size:14px}
+.light .bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;padding:0 16px 16px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){.wrap{width:calc(100% - 32px);padding-top:20px}.grid{grid-template-columns:1fr;gap:32px}h1{margin-top:28px}}

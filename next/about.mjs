@@ -23,7 +23,7 @@ const deep=`<dialog id="about-drndt" class="deep" aria-label="About Yann Durande
 <p class="lead">I design products, build the front end, and work with AI.</p>
 <p>I am a product designer and front-end engineer based in Auckland. I take work from UX research and design systems through to production code. For two years at SGS I was the sole designer behind Sofia, an enterprise platform with 97,000 daily users, 17+ languages and 40+ countries. I also designed, built and maintain DORD, a live 2027 motorsport calendar covering 26 championships.</p>
 <p>Available now for contract, fixed-term and remote work.</p>
-<p><a href="/ux-design">Product and UX design</a>, <a href="/engineering">engineering and AI</a>, <a href="/web-design">web design</a>, <a href="/brand-identity">brand identity</a>.</p>
+<p><a href="/projects">Projects</a>, <a href="/ux-design">Product and UX design</a>, <a href="/engineering">engineering and AI</a>, <a href="/web-design">web design</a>, <a href="/brand-identity">brand identity</a>.</p>
 <p><a href="${CV}">Download CV</a> · <a href="https://yanndurandet.me/blog/">Read my blog</a></p>
 </div><div>
 ${[['Design','Figma, Affinity, UX research and audits, information architecture, UI, design systems, brand identity, design QA.'],['Engineering','Astro, React, HTML, CSS, JavaScript, Python, Git, Cloudflare, technical SEO, service workers, responsive web development.'],['Applied AI','LLMs including Claude, Grok, Mistral and Hermes. Agentic workflows and MCP server integration. AI-assisted development.']].map(([k,v])=>`${h(3,k,19)}<p>${v}</p>`).join('\n')}

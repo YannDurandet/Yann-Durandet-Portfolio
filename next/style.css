@@ -99,7 +99,7 @@ section,#hint,#c,#osm{user-select:none;-webkit-user-select:none}section{pointer-
 .deep{overflow:hidden;overflow:clip}.veil{position:absolute;inset:0;overflow:hidden;overflow:clip;mask-image:linear-gradient(#000 calc(100% - 112px),transparent calc(100% - 72px))}body{background:#000 image-set(url(poster.avif) type('image/avif'),url(poster.jpg) type('image/jpeg')) center/cover}
 
 /* a phone on its side: keep the words below the letters */
-@media(max-height:520px){section{gap:3px;bottom:22px}section .t{font-size:15px}#a p:has(>a){position:absolute;left:136px;bottom:-1px}#a p:has(>a) a{white-space:nowrap}}
+@media(max-height:520px){section{gap:3px;bottom:22px}section .t{font-size:15px}#a p:has(>a[href="/Yann_Durandet_CV.pdf"]){position:absolute;left:136px;bottom:-1px}#a p:has(>a) a{white-space:nowrap}}
 
 /* the services named in the DRNDT About lead to their own pages */
 .swim p a{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:.28em}.swim p a:hover{text-decoration-color:transparent}

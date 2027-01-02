@@ -1,11 +1,11 @@
 # CLAUDE.md: working agreements for durandet.studio
 
-The site is a 3D Auckland in black and white. DRNDT stands in the harbour, and scrolling flies to DORD, Vantage and Sofia, each with an About panel. Without 3D it becomes a page of stills. Next to it are plain pages for search engines (`/dord`, `/vantage`, `/sofia`, `/brand-identity`, `/web-design`, `/ux-design`, `/engineering`). How it all fits together is in the README, under "The live site".
+The site is a 3D Auckland in black and white. DRNDT stands in the harbour, and scrolling flies to DORD, Vantage and Sofia, each with an About panel. Without 3D it becomes a page of stills. Next to it are plain pages for search engines (`/dord`, `/vantage`, `/sofia`, `/projects`, `/brand-identity`, `/web-design`, `/ux-design`, `/engineering`). How it all fits together is in the README, under "The live site".
 
 ## Where to edit
 
 - The site is built from `next/` into `public/`. Edit `next/`, then run `node next/build.mjs` and commit both. Never edit `public/*.html` or `public/launch/` by hand: the build overwrites them.
-- `next/src.js` is the 3D, `next/city.js` builds the city for it in a worker (keep heavy startup work there, Lighthouse punishes it anywhere else), `next/style.css` the look, `next/flat.js` and `flat.css` the page of stills, `next/content.mjs` the case study words, `next/about.mjs` the DRNDT About and the contact links, `next/pages.mjs` the plain pages and everything search engines read.
+- `next/src.js` is the 3D, `next/city.js` builds the city for it in a worker (keep heavy startup work there, Lighthouse punishes it anywhere else), `next/style.css` the look, `next/flat.js` and `flat.css` the page of stills, `next/content.mjs` the case study words, `next/about.mjs` the DRNDT About and the contact links, `next/pages.mjs` the plain pages and everything search engines read, `next/gallery.mjs` the project gallery cards.
 - `next/about.mjs` writes the Abouts into `next/index.html` at every build, so change those words in the `.mjs` files.
 - **A push to `main` is a deploy.** Cloudflare Pages publishes `public/` within about a minute (`wrangler.toml` points it there; don't remove that file). A pull request gets a preview copy first: Cloudflare posts its address as a comment there.
 - `public/_headers` holds the security policy. A new outside script, font or image is blocked until it is allowed there.
@@ -22,7 +22,7 @@ For copy, CSS, SVG and layout nudges:
 
 Skip the full check, Lighthouse and extra screen sizes for a tweak. Don't re-read files you already have.
 
-Names in `shots/`: `<browser>-<phone|desktop>-<what>.png`, where what is `3d-<stop>`, `3d-<stop>-about`, `stills-<stop>` or `stills-<stop>-about`, and stop is `drndt`, `dord`, `vantage` or `sofia`. The quick check doesn't open the plain pages. After changing one, run `node scripts/check.mjs --only="chromium phone dord"` and the same with `desktop`, which saves `chromium-phone-dord.png` and so on.
+Names in `shots/`: `<browser>-<phone|desktop>-<what>.png`, where what is `3d-<stop>`, `3d-<stop>-about`, `stills-<stop>` or `stills-<stop>-about`, and stop is `drndt`, `dord`, `vantage` or `sofia`. The quick check doesn't open the plain pages. After changing one, run `node scripts/check.mjs --only="chromium phone dord"` and the same with `desktop`, which saves `chromium-phone-dord.png` and so on. For the gallery, use `--only="chromium phone projects"` and `--only="chromium desktop projects"`.
 
 ## Bigger changes
 
